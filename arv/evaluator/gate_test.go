@@ -12,13 +12,17 @@ import (
 // the working directory, which a log's header records (see Phase 6 notes).
 // str and ast.StrBuiltin (what "${x}" calls) render a value as puts
 // prints it.
-var pureBuiltins = []string{"len", "last", "push", "error", "json", "parse_json", "split", "lines", "net", "fs_read", "fs_write", "env", "llm", "tool", "str", ast.StrBuiltin}
+var pureBuiltins = []string{"len", "last", "push", "error", "json", "parse_json", "split", "lines", "net", "fs_read", "fs_write", "env", "llm", "tool", "str", ast.StrBuiltin,
+	"contains", "starts_with", "ends_with", "replace", "trim", "upper", "lower", "join", "slice",
+	"keys", "values", "has", "sort", "range", "parse_int"}
 
 // gatedInside are the builtins that are no effect themselves but make
 // effects through the gate under other names: ask and agent ask the host
 // for the model (llm_model) and call it (llm), and an agent's tools are
-// Arv functions whose effects are logged as any others.
-var gatedInside = []string{"ask", "agent"}
+// Arv functions whose effects are logged as any others. map, filter and
+// reduce call the function they are given, whose effects are logged the
+// same way.
+var gatedInside = []string{"ask", "agent", "map", "filter", "reduce"}
 
 // I7: every builtin is either pure or an effect that goes through the
 // gate under its own name. A new builtin must be put in one class or the

@@ -60,7 +60,7 @@ func (g *sgen) expr(depth int) string {
 		return g.e.gen(2, false).write(true)
 	}
 	d := depth - 1
-	switch (c / 7) % 15 {
+	switch (c / 7) % 16 {
 	case 0:
 		return g.pick(g.fns) + "(" + g.expr(d) + ")"
 	case 1:
@@ -93,9 +93,40 @@ func (g *sgen) expr(depth int) string {
 		return "(await spawn " + g.pick(g.fns) + "(" + g.expr(d) + "))"
 	case 13: // a return in a value position (roadmap A1)
 		return "(if (" + g.expr(d) + ") { return " + g.expr(d) + " } else { " + g.block(d) + " })"
+	case 14:
+		return g.builtinCall(d)
 	default:
 		return "scope { " + g.block(d) + " }"
 	}
+}
+
+// sBuiltins are the Phase 10 string and collection builtins (lane L2) as
+// call templates: each E is an expression, each F a function in scope.
+// Some fix an argument so that more calls succeed; the rest mostly fail
+// on a type, and those errors must agree too.
+var sBuiltins = []string{
+	"contains(E, E)", "starts_with(E, E)", "ends_with(E, E)", "replace(E, E, E)",
+	"trim(E)", "upper(E)", "lower(E)", "join(E, E)", "slice(E, E, E)",
+	"keys(E)", "values(E)", "has(E, E)", "sort(E)", "range(E)", "range(E, E)", "parse_int(E)",
+	"map(E, F)", "filter(E, F)", "reduce(E, E, add)",
+	`join(map(E, str), ",")`, "sort(map(E, str))", "slice(s, 0, E)", "slice(xs, E, 3)",
+	"map(range(E), F)", `parse_int(str(E))`, `replace(str(E), "1", "-")`,
+}
+
+// builtinCall writes a call to one of sBuiltins.
+func (g *sgen) builtinCall(depth int) string {
+	var b strings.Builder
+	for _, r := range g.pick(sBuiltins) {
+		switch r {
+		case 'E':
+			b.WriteString(g.expr(depth))
+		case 'F':
+			b.WriteString(g.pick(g.fns))
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }
 
 // block writes one to three statements; the last is an expression.
