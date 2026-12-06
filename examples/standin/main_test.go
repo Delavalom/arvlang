@@ -1,12 +1,16 @@
 package main
 
 import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func post(t *testing.T, h http.Handler, body string) (int, map[string]any) {
@@ -65,3 +69,46 @@ func TestWhenTakesAStringOrAnArray(t *testing.T) {
 }
 
 func toJSON(m map[string]any) string { b, _ := json.Marshal(m); return string(b) }
+
+// -log writes one line per request as it arrives, and -hang N leaves the
+// Nth request unanswered until its client goes away. A held request takes
+// no tool_use id, so the next reply numbers its ids as if it had not come.
+func TestLogAndHang(t *testing.T) {
+	var log strings.Builder
+	rs := Rules{Rules: []Rule{{When: whenList{"weather"}, Tools: []Tool{{Name: "weather"}}}}, Default: &Rule{Text: "hi"}}
+	srv := httptest.NewServer(Serve(rs, Options{Log: &log, Hang: 2}))
+	defer srv.Close()
+	send := func(body string, timeout time.Duration) (string, error) {
+		ctx, cancel := context.WithTimeout(context.Background(), timeout)
+		defer cancel()
+		req, _ := http.NewRequestWithContext(ctx, http.MethodPost, srv.URL, strings.NewReader(body))
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			return "", err
+		}
+		defer resp.Body.Close()
+		b, _ := io.ReadAll(resp.Body)
+		return string(b), nil
+	}
+	if out, err := send(`{"a":"weather"}`, 10*time.Second); err != nil || !strings.Contains(out, "toolu_1_0") {
+		t.Fatalf("request 1: %q %v", out, err)
+	}
+	if out, err := send(`{"a":"weather"}`, 300*time.Millisecond); err == nil {
+		t.Fatalf("request 2 was answered: %q", out)
+	}
+	if out, err := send(`{"a":"weather"}`, 10*time.Second); err != nil || !strings.Contains(out, "toolu_2_0") {
+		t.Fatalf("request 3: %q %v", out, err)
+	}
+	if _, err := send(`{}`, 10*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256([]byte(`{"a":"weather"}`))
+	h := hex.EncodeToString(sum[:])[:12]
+	want := "request 1 sha256=" + h + " rule=1\n" +
+		"request 2 sha256=" + h + " rule=1 held\n" +
+		"request 3 sha256=" + h + " rule=1\n" +
+		"request 4 sha256=44136fa355b3 default\n"
+	if log.String() != want {
+		t.Fatalf("log:\n%s\nwant:\n%s", log.String(), want)
+	}
+}

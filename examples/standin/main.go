@@ -25,9 +25,22 @@
 // later turns first. "in" and "out" set the usage it reports (default 100
 // and 20), "delay_ms" holds the reply back, and "status" with "error"
 // sends an API error instead.
+//
+// Two flags help a demo that kills a run (examples/resume):
+//
+//	-log FILE  appends one line per request as it arrives:
+//	           request 3 sha256=1f0c2a9b7d4e rule=2
+//	           (its number, the first 12 hex digits of its body's SHA-256,
+//	           and the rule that answers it). Two requests with the same
+//	           hash sent the same bytes.
+//	-hang N    never answers the Nth request (its line ends "held"); a
+//	           demo kills the client while it waits. A held request takes
+//	           no tool_use id.
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -37,6 +50,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -91,17 +105,18 @@ func (r Rule) matches(body string) bool {
 	return true
 }
 
-// pick is the rule that answers body.
-func (rs Rules) pick(body string) Rule {
-	for _, r := range rs.Rules {
+// pick is the rule that answers body, and its label for -log: "rule=N"
+// (1-based) or "default".
+func (rs Rules) pick(body string) (Rule, string) {
+	for i, r := range rs.Rules {
 		if r.matches(body) {
-			return r
+			return r, fmt.Sprintf("rule=%d", i+1)
 		}
 	}
 	if rs.Default != nil {
-		return *rs.Default
+		return *rs.Default, "default"
 	}
-	return Rule{Text: "(the stand-in has no rule for this request)"}
+	return Rule{Text: "(the stand-in has no rule for this request)"}, "default"
 }
 
 // reply renders r as a Messages API response; n numbers its tool_use ids.
@@ -143,9 +158,19 @@ func (r Rule) reply(n int64) (int, []byte) {
 	return http.StatusOK, b
 }
 
+// Options are the -log and -hang flags.
+type Options struct {
+	Log  io.Writer // one line per request as it arrives; nil logs nothing
+	Hang int64     // the request with this number (1-based) is never answered; 0 for none
+}
+
 // Handler serves rs as the Messages API.
-func Handler(rs Rules) http.Handler {
-	var n atomic.Int64
+func Handler(rs Rules) http.Handler { return Serve(rs, Options{}) }
+
+// Serve serves rs as the Messages API, with o.
+func Serve(rs Rules, o Options) http.Handler {
+	var n, seen atomic.Int64 // replies sent (numbers tool_use ids), requests arrived
+	var mu sync.Mutex        // one log line at a time
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		if req.Method != http.MethodPost {
 			http.Error(w, "POST only", http.StatusMethodNotAllowed)
@@ -156,7 +181,23 @@ func Handler(rs Rules) http.Handler {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		r := rs.pick(string(body))
+		r, label := rs.pick(string(body))
+		k := seen.Add(1)
+		held := o.Hang != 0 && k == o.Hang
+		if o.Log != nil {
+			sum := sha256.Sum256(body)
+			line := fmt.Sprintf("request %d sha256=%s %s", k, hex.EncodeToString(sum[:])[:12], label)
+			if held {
+				line += " held"
+			}
+			mu.Lock()
+			io.WriteString(o.Log, line+"\n")
+			mu.Unlock()
+		}
+		if held {
+			<-req.Context().Done()
+			return
+		}
 		if r.DelayMS > 0 {
 			select {
 			case <-time.After(time.Duration(r.DelayMS) * time.Millisecond):
@@ -189,19 +230,30 @@ func Load(path string) (Rules, error) {
 func main() {
 	rules := flag.String("rules", "", "the rules file (JSON)")
 	addr := flag.String("addr", "127.0.0.1:0", "the loopback address to listen on")
+	logPath := flag.String("log", "", "append one line per request to this file")
+	hang := flag.Int64("hang", 0, "never answer the request with this number")
 	flag.Parse()
 	if *rules == "" {
-		fmt.Fprintln(os.Stderr, "usage: standin -rules FILE [-addr 127.0.0.1:PORT]")
+		fmt.Fprintln(os.Stderr, "usage: standin -rules FILE [-addr 127.0.0.1:PORT] [-log FILE] [-hang N]")
 		os.Exit(2)
 	}
 	rs, err := Load(*rules)
 	if err != nil {
 		log.Fatal(err)
 	}
+	o := Options{Hang: *hang}
+	if *logPath != "" {
+		f, err := os.OpenFile(*logPath, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o644)
+		if err != nil {
+			log.Fatal(err)
+		}
+		defer f.Close()
+		o.Log = f
+	}
 	ln, err := net.Listen("tcp", *addr)
 	if err != nil {
 		log.Fatal(err)
 	}
 	fmt.Printf("ARV_ANTHROPIC_URL=http://%s/v1/messages\n", ln.Addr())
-	log.Fatal(http.Serve(ln, Handler(rs)))
+	log.Fatal(http.Serve(ln, Serve(rs, o)))
 }
