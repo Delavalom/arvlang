@@ -1,7 +1,9 @@
 package evaluator
 
 import (
+	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/delavalom/arvlang/arv/llm"
@@ -90,5 +92,31 @@ func TestSecretCharges(t *testing.T) {
 	joined := cost(pre + `b + secret(a)`)
 	if want := int64(len("Bearer ")) + 2*value.SecretPartSize; joined-one != want {
 		t.Fatalf("the join costs %d, want %d", joined-one, want)
+	}
+}
+
+// A host effect never gets a secret, in any argument, not even to compute
+// its scope: the call is refused before Scope or Fn runs.
+func TestSecretNeverReachesAHostEffect(t *testing.T) {
+	k := k8sKinds(t)
+	staging := runtime.Capability{Kind: "k8s", Scope: "staging"}
+	for _, src := range []string{`apply("staging", secret("m"))`, `apply(secret("staging"), "m")`, `apply("staging", ["m", {"k": secret("m")}])`} {
+		f := &fakeK8s{}
+		got := runHost(t, k, map[string]Effect{"apply": f.effect()}, src, staging)
+		wantKindHas(t, got, runtime.KindRuntime, "apply: a secret cannot be shown")
+		if f.count() != 0 {
+			t.Fatalf("%s: the host ran %d times", src, f.count())
+		}
+	}
+}
+
+// puts's plain Fn, which no program reaches (applyFunction runs
+// Interpreter.puts instead), refuses a secret too.
+func TestSecretPlainPutsRefuses(t *testing.T) {
+	var out strings.Builder
+	root := runtime.NewRoot(context.Background(), runtime.NewCapSet(), &out)
+	got := putsBuiltin.Fn(root, &value.String{Value: "a"}, &value.Array{Elements: []value.Object{value.NewSecret(canaryToken)}})
+	if !isError(got) || strings.Contains(out.String(), canaryToken) {
+		t.Fatalf("got %s, printed %q", got.Inspect(), out.String())
 	}
 }

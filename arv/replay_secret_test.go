@@ -69,6 +69,13 @@ func TestSecretIsLoggedAsItsHash(t *testing.T) {
 		t.Fatalf("the server saw %q", got)
 	}
 	noSecretIn(t, "the log", log)
+	// secret_env charges the text and one part; the record says so, and a
+	// replay charges what the record says.
+	_, rec, _ := strings.Cut(string(log), fmt.Sprintf(`"kind":"secret_env","req":["%s"],`, secretVar))
+	rec, _, _ = strings.Cut(rec, "\n")
+	if !strings.Contains(rec, fmt.Sprintf(`"charged":%d,`, len(secretCanary)+value.SecretPartSize)) {
+		t.Errorf("the secret_env record is not as expected:\n%s", log)
+	}
 	sum := sha256.Sum256([]byte(secretCanary))
 	header := value.JoinSecret(&value.String{Value: "Bearer "}, value.NewSecret(secretCanary)).DigestText()
 	for _, want := range []string{`"secret":"sha256:` + hex.EncodeToString(sum[:]) + `"`, `["Authorization",{"secret":"` + header + `"}]`} {
