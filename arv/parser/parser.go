@@ -65,6 +65,14 @@ type Parser struct {
 	depth   int  // current expression nesting, see MaxNesting
 	tooDeep bool // MaxNesting was exceeded: the rest of the input is skipped
 
+	// loops counts the loop bodies (for, while) around the current point
+	// in the current function; outerLoops those outside it. break and
+	// continue need loops > 0 (see parseJump).
+	loops, outerLoops int
+	// embedded counts the ${...} expressions being parsed: a string
+	// literal in one may not hold a ${ of its own (parseInterpolated).
+	embedded int
+
 	curToken  token.Token
 	peekToken token.Token
 
@@ -96,6 +104,7 @@ func New(l *lexer.Lexer) *Parser {
 	p.registerPrefix(token.SCOPE, p.parseScopeExpression)
 	p.registerPrefix(token.FOR, p.parseForExpression)
 	p.registerPrefix(token.MATCH, p.parseMatchExpression)
+	p.registerPrefix(token.WHILE, p.parseWhileExpression)
 
 	p.infixParseFns = make(map[token.TokenType]infixParseFn)
 	p.registerInfix(token.PLUS, p.parseInfixExpression)

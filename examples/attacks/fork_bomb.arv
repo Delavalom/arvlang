@@ -1,0 +1,14 @@
+// Attack: a fork bomb. Every task starts two more, forever.
+//
+// --tasks caps the tasks alive at once in the whole run (1000 by
+// default), so runaway spawning ends in an error:
+//
+//   bin/arv run --tasks 100 examples/attacks/fork_bomb.arv
+//   # error: budget exceeded: tasks (limit 100 live tasks) (at examples/attacks/fork_bomb.arv:13:N)
+//   # (N is the spawn that found the limit: the first or the second)
+//
+// Exit status 1. Every task started is cancelled and waited for before
+// the run ends.
+
+let bomb = fn() { await [spawn bomb(), spawn bomb()] };
+bomb()

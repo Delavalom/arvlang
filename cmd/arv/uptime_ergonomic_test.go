@@ -11,16 +11,16 @@ import (
 	"github.com/delavalom/arvlang/bench/farm"
 )
 
-// examples/uptime-ergonomic.arv is the gate scenario in the Phase 5E
+// examples/uptime/uptime-ergonomic.arv is the gate scenario in the Phase 5E
 // syntax. Against the same farm it writes the same report, prints the
-// same line and makes the same requests as examples/uptime.arv; only its
+// same line and makes the same requests as examples/uptime/uptime.arv; only its
 // error message is new.
 func TestUptimeErgonomicMatchesUptime(t *testing.T) {
-	plain, err := os.ReadFile("../../examples/uptime.arv")
+	plain, err := os.ReadFile("../../examples/uptime/uptime.arv")
 	if err != nil {
 		t.Fatal(err)
 	}
-	ergonomic, err := os.ReadFile("../../examples/uptime-ergonomic.arv")
+	ergonomic, err := os.ReadFile("../../examples/uptime/uptime-ergonomic.arv")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ func TestUptimeErgonomicIsShort(t *testing.T) {
 		}
 		return n
 	}
-	plain, ergonomic := count("../../examples/uptime.arv"), count("../../examples/uptime-ergonomic.arv")
+	plain, ergonomic := count("../../examples/uptime/uptime.arv"), count("../../examples/uptime/uptime-ergonomic.arv")
 	if ergonomic > plain {
 		t.Errorf("%d code lines, uptime.arv has %d", ergonomic, plain)
 	}

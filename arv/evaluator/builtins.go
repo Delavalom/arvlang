@@ -1,6 +1,7 @@
 package evaluator
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/delavalom/arvlang/arv/runtime"
@@ -83,6 +84,9 @@ var builtins = map[string]*value.Builtin{
 		Effect: "puts",
 		Fn: func(t *runtime.Task, args ...value.Object) value.Object {
 			for _, arg := range args {
+				if value.HoldsSecret(arg) {
+					return secretRefused("puts")
+				}
 				fmt.Fprintln(t.Out, arg.Inspect())
 			}
 			return NIL
@@ -121,6 +125,9 @@ func (in *Interpreter) puts(args []value.Object) value.Object {
 			continue
 		}
 		text, err := value.InspectChecked(arg, check)
+		if errors.Is(err, value.ErrSecret) {
+			return secretRefused("puts")
+		}
 		if err != nil {
 			return errorValue(err)
 		}
@@ -143,6 +150,10 @@ func (in *Interpreter) putsLogged(args []value.Object, check func(int64) error) 
 		s, ok := arg.(*value.String)
 		if !ok {
 			text, err := value.InspectChecked(arg, check)
+			if errors.Is(err, value.ErrSecret) {
+				failed = secretRefused("puts")
+				break
+			}
 			if err != nil {
 				failed = errorValue(err)
 				break

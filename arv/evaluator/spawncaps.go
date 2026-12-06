@@ -20,9 +20,10 @@ func (in *Interpreter) attenuate(reqs []value.Object) (runtime.CapSet, *value.Er
 	}
 	var caps runtime.CapSet
 	ran := false
+	log := in.Task.Log()
 	names := make([]value.Object, len(reqs))
 	for i, r := range reqs {
-		names[i] = &value.String{Value: r.(*value.Capability).Cap.String()}
+		names[i] = &value.String{Value: requestName(log, r.(*value.Capability))}
 	}
 	result := in.effect("spawn", names, func(charge func(int64) error) value.Object {
 		ran = true
@@ -34,7 +35,11 @@ func (in *Interpreter) attenuate(reqs []value.Object) (runtime.CapSet, *value.Er
 		list := c.List()
 		els := make([]value.Object, len(list))
 		for i, g := range list {
-			els[i] = &value.Array{Elements: []value.Object{&value.String{Value: string(g.Kind)}, &value.String{Value: g.Scope}}}
+			scope := g.Scope
+			if g.Kind == runtime.FSRead || g.Kind == runtime.FSWrite {
+				scope = log.RelPath(scope) // under the run's directory: relative
+			}
+			els[i] = &value.Array{Elements: []value.Object{&value.String{Value: string(g.Kind)}, &value.String{Value: scope}}}
 		}
 		return &value.Array{Elements: els}
 	})
@@ -47,8 +52,20 @@ func (in *Interpreter) attenuate(reqs []value.Object) (runtime.CapSet, *value.Er
 	return in.loggedCaps(result)
 }
 
+// requestName is how a spawn's request names c in log: as the program
+// wrote it if it was a relative fs path and the log is portable, so the
+// request is the same from any directory; else c as it is (absolute).
+func requestName(log *runtime.EffectLog, c *value.Capability) string {
+	if c.Rel != "" && log.Portable() {
+		return runtime.Capability{Kind: c.Cap.Kind, Scope: c.Rel}.String()
+	}
+	return c.Cap.String()
+}
+
 // loggedCaps is the grants a replayed spawn's log gives the child, each
-// checked: a valid capability, already canonical, held by the task. A
+// checked: a valid capability, already canonical, held by the task. An
+// fs grant relative to the recorded directory (a portable log) is
+// resolved against this run's (runtime.EffectLog.AbsPath) first. A
 // grant of a host kind (Phase 8.2) is checked by the run's kinds, and the
 // child keeps them, as Attenuate's sets do: otherwise a replayed spawn
 // with k8s("staging") diverges, and a child replayed in a resume could
@@ -74,9 +91,17 @@ func (in *Interpreter) loggedCaps(v value.Object) (runtime.CapSet, *value.Error)
 		if !ok1 || !ok2 {
 			return bad("are malformed")
 		}
-		c, err := kinds.Literal(runtime.Kind(kind.Value), scope.Value)
-		if err != nil || c.Scope != scope.Value || !in.Task.Caps.Allows(c) {
-			return bad("include " + runtime.Capability{Kind: runtime.Kind(kind.Value), Scope: scope.Value}.String() + ", which the task does not hold")
+		want := scope.Value
+		if k := runtime.Kind(kind.Value); k == runtime.FSRead || k == runtime.FSWrite {
+			abs, err := in.Task.Log().AbsPath(want)
+			if err != nil {
+				return bad("include " + runtime.Capability{Kind: k, Scope: want}.String() + ": " + err.Error())
+			}
+			want = abs
+		}
+		c, err := kinds.Literal(runtime.Kind(kind.Value), want)
+		if err != nil || c.Scope != want || !in.Task.Caps.Allows(c) {
+			return bad("include " + runtime.Capability{Kind: runtime.Kind(kind.Value), Scope: want}.String() + ", which the task does not hold")
 		}
 		caps = append(caps, c)
 	}

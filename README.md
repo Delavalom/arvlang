@@ -50,7 +50,7 @@ Pass `--allow kind=scope` once per grant.
 | `net` | a host (`api.github.com`, `*.github.com`, `*` or an IP) with an optional `:port`, or a CIDR range | `--allow net=api.github.com:443`, `--allow 'net=*.github.com'`, `--allow net=10.0.0.0/8` |
 | `fs_read` | a path | `--allow fs_read=data` |
 | `fs_write` | a path | `--allow fs_write=out` |
-| `env` | a variable name | `--allow env=HOME` |
+| `env` | a variable name, read by `getenv` or `secret_env` | `--allow env=HOME` |
 | `llm` | `provider:model`, `provider:*` or `*` | `--allow llm=anthropic:claude-sonnet-5-5` |
 | `tool` | a tool name, or `*` | `--allow tool=weather` |
 
@@ -66,9 +66,13 @@ bin/arv run --allow env=HOME script.arv   # prints $HOME
 bin/arv run script.arv                    # error: capability denied: env("HOME") in task root (holds: []) (at script.arv:1:6)
 ```
 
+### Secrets
+
+`secret_env("GITHUB_TOKEN")` reads a variable under the same `env` grant as `getenv` and returns a secret; `"Bearer " + t` is a secret too. Its text goes to one place only, a header value in `http(req)`: printing, `json`, comparing, string builtins, files, errors, host effects and model prompts all refuse it, and the log stores only its SHA-256. The full rules are in [docs/language.md](docs/language.md#secrets); [`examples/datapull`](examples/datapull) uses one.
+
 ### HTTP requests
 
-`http({"url": u, "method": "POST", "headers": {"Authorization": t}, "body": b})` sends one request and returns `{status, body}`. `http_get(u)` is `http({"url": u})`. Both are checked the same way: the `net` grant, the dial check and every redirect. A 307 or 308 redirect that would send the body to another host is refused. `Authorization` and `Cookie` never follow a redirect to another domain. Header names and values with CR or LF are refused, and so are `Host`, `Content-Length` and hop-by-hop headers. The log records the whole request, so an `Authorization` token is in it.
+`http({"url": u, "method": "POST", "headers": {"Authorization": t}, "body": b})` sends one request and returns `{status, body}`. `http_get(u)` is `http({"url": u})`. Both are checked the same way: the `net` grant, the dial check and every redirect. A 307 or 308 redirect that would send the body to another host is refused. `Authorization` and `Cookie` never follow a redirect to another domain. Header names and values with CR or LF are refused, and so are `Host`, `Content-Length` and hop-by-hop headers. The log records the whole request. A header value that is a secret (`secret_env`) is logged as its SHA-256, so `{"Authorization": "Bearer " + secret_env("TOKEN")}` keeps the token out of the log. A plain string header is logged as written.
 
 ## Running
 
@@ -82,7 +86,7 @@ bin/arv check FILE               # the grants FILE can need; runs nothing
 bin/arv version                  # the version, the git commit and the Go toolchain
 ```
 
-`arv version` prints the commit the binary was built from: the one a release build names, or the one the go command stamps when it builds in a git checkout (with `(modified)` if the tree had changes). `make build` and `make install` pass the commit at link time, so they name it in a git worktree too, which the go command does not stamp. A plain `go build` there or with `-buildvcs=false`, and `go install` of a tag, print `commit unknown`; `go install` of a commit (`@latest` before the first tag, or `@<sha>`) prints its first 12 hex digits.
+`arv version` prints the version, the commit the binary was built from (with `(modified)` if the tree had changes) and the Go toolchain; `make build` stamps the commit even in a git worktree.
 
 The flags set the whole run's budget. `--timeout` defaults to 10 minutes (`0` turns it off). `--tasks` caps the tasks alive at once and defaults to 1000, so runaway spawn recursion ends in an error. `--steps` and `--alloc-mb` have no default limit. A spent budget is an error that says where the program was:
 
@@ -104,7 +108,7 @@ $ bin/arv check examples/fanout.arv
 # http_get at 14:23: host not statically known
 ```
 
-It looks at every call of `http_get`, `http`, `read_file`, `write_file`, `getenv`, `net`, `fs_read`, `fs_write` and `env`, wherever it is, even in code that never runs. For `http`, the argument is the `url` of a hash literal. An argument is known when it is a string literal, a name bound once in the whole program by `let` to a known string, or a `+` of known strings. A builtin passed around as a value is a `#` line too. Paths print as written, relative to the working directory, as `--allow` takes them. A grant with `[`, `]`, `*` or other unusual characters prints as `$'...'` (bash, zsh and ksh read it), so it pastes as one word. What a server redirects to, and the IP grant a name that resolves to an internal address also needs, are only known when the program runs.
+It looks at every call of `http_get`, `http`, `read_file`, `write_file`, `getenv`, `secret_env`, `net`, `fs_read`, `fs_write` and `env`, wherever it is, even in code that never runs. For `http`, the argument is the `url` of a hash literal. An argument is known when it is a string literal, a name bound once in the whole program by `let` to a known string, or a `+` of known strings. A builtin passed around as a value is a `#` line too. Paths print as written, relative to the working directory, as `--allow` takes them. A grant with `[`, `]`, `*` or other unusual characters prints as `$'...'` (bash, zsh and ksh read it), so it pastes as one word. What a server redirects to, and the IP grant a name that resolves to an internal address also needs, are only known when the program runs.
 
 A program can carry its grants in a header of comments before its first line of code:
 
@@ -192,13 +196,16 @@ bin/arv run --replay run.jsonl script.arv                              # nothing
 bin/arv run --resume run.jsonl --allow net=api.github.com script.arv   # replay, then go on live
 ```
 
-`--replay` answers every effect from the log: no request, no file, no waiting, and the same output byte for byte. It takes the grants and limits from the log and prints the grants, so it needs no `--allow`, and no API key: a model's replies are in the log. A program that asks for something else stops: `replay diverged at task root/0, effect 1: the log has http_get("…/a"), the program asked for http_get("…/b")`. `--resume` continues a run that was killed. It replays each task while the log has records for it, then runs that task live and appends to the log. It needs the grants the run was recorded with. `--fsync` syncs the log after every line, so a crash loses no logged effect. A log that was edited, cut or reordered is refused (each line chains a SHA-256 of the one before). The chain is not a signature. The log can hold secrets, such as `getenv` values and `http` headers, so it is created with mode 0600.
+`--replay` answers every effect from the log: no request, no file, no waiting, and the same output byte for byte. It takes the grants and limits from the log and prints the grants, so it needs no `--allow`, and no API key: a model's replies are in the log. A program that asks for something else stops: `replay diverged at task root/0, effect 1: the log has http_get("…/a"), the program asked for http_get("…/b")`. `--resume` continues a run that was killed. It replays each task while the log has records for it, then runs that task live and appends to the log. It needs the grants the run was recorded with. `--fsync` syncs the log after every line, so a crash loses no logged effect. A log that was edited, cut or reordered is refused (each line chains a SHA-256 of the one before). The chain is not a signature. The log can hold secrets, such as `getenv` values, file contents and plain `http` headers, so it is created with mode 0600. Values read with `secret_env` are logged as their SHA-256 only. A replay does not need them: the requests they reach are replayed too. A resumed run reads the variable again; if it no longer has the recorded value, a live request that would send it fails with kind `replay` and sends nothing.
+
+A log is portable: paths under the directory the run was recorded in are stored relative to it, and the header holds a hash of that directory, so a log replays from any clone and does not show your home path. `--resume` runs live, so it is refused in another directory when the log holds a relative path. Logs from before this format (version 3) still replay and resume.
 
 An agent run replays the same way. The log holds each model call (`llm_model`, `llm`), each tool's own effects, and, under a `tokens` or `usd_cents` limit, whether each call's reservation was granted (`llm_reserve`) and whether a call that used more than it reserved fit (`llm_settle`). So a replay sends nothing, needs no key, runs no tool effect, and refuses exactly the calls the recording refused, even when agents ran at once. A resume after a crash in the middle of an agent sends the call that was in flight, byte for byte, and the calls after it. The API key is never in the log.
 
+
 ## Host effects (embedding)
 
-A Go program embeds Arv with `arv.Run(src, arv.Options{...})` and can add its own effects. Each one names the capability kind it needs and how a call's scope is found; the runtime checks the calling task's grants before it calls the host's function, and an effect without a kind can't be registered:
+A Go program embeds Arv with `arv.Run(src, arv.Options{...})` and can add its own effects. Each effect names the capability kind it needs, and the runtime checks the calling task's grants before it calls the host's function:
 
 ```go
 arv.Run(src, arv.Options{
@@ -209,7 +216,22 @@ arv.Run(src, arv.Options{
 })
 ```
 
-The script calls `k8s_apply("staging", manifest)` and hands the grant to a child with `spawn f() with [k8s("staging")]`. `Fn` gets the calling task (honour `t.Ctx`), returns Arv data or an error, and its errors become Arv errors of kind `effect`. `Options.Kinds` gives a kind its own coverage rule; the default is an exact match. `Scope`, `Fn` and `Covers` are called from many tasks at once and must be safe for concurrent use. `Fn` must not change its arguments (Arv values are immutable, and an integer from -128 to 1023 is one `*value.Integer` shared by every run in the process), and a value it returns belongs to the run: the host must never change it afterwards. `examples/host` is a runnable host with a fake cluster: `go run ./examples/host -allow staging`, and with `-record run.jsonl`, then `-replay run.jsonl` (the replay leaves the cluster empty). With `Options.Record`, each host call is logged as `host:<name>`; a replay (`Options.Replay`) binds the same `Effects` and `Kinds` but never calls `Fn`.
+Host effects are recorded and replayed like the built-in ones. The rules a host must follow are in [docs/embedding.md](docs/embedding.md). `go run ./examples/host -allow staging` runs one with a fake cluster.
+
+
+## Examples
+
+Each demo in [`examples/`](examples) has a README, the commands and an e2e test. Those that need a network or a model ship a recorded log that replays offline with no key. Their model is [`examples/standin`](examples/standin), a scripted stand-in for the Messages API, and each README says so.
+
+| Folder | What it shows |
+| --- | --- |
+| [`uptime`](examples/uptime) | 200 URL checks, 20 at a time: 28 lines against Go's 115, at the same wall time |
+| [`codemode`](examples/codemode) | A model writes Arv code; the host runs it read-only, under a budget |
+| [`resume`](examples/resume) | A research agent killed with `kill -9` and resumed: no tool call or model charge is repeated |
+| [`runbook`](examples/runbook) | `approve()` before each apply; an approval survives a restart |
+| [`triage`](examples/triage) | Label 50 GitHub issues; each label task holds only the model |
+| [`datapull`](examples/datapull) | Page through a JSON API with a secret token into a CSV |
+| [`attacks`](examples/attacks) | One script per attack Arv stops, and what it cannot stop yet |
 
 ## Development
 

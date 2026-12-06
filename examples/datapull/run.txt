@@ -1,0 +1,2 @@
+wrote examples/datapull/out/releases.csv: 214 releases of cli/cli
+newest: v2.106.1

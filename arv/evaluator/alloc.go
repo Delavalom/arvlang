@@ -21,7 +21,7 @@ const (
 	bindingSize      = 48  // one name bound in an environment
 	functionSize     = 128 // a closure
 	handleSize       = 160 // a task handle and its channel
-	capabilitySize   = 32  // a capability value: its kind and scope headers
+	capabilitySize   = 48  // a capability value: its kind, scope and Rel headers
 	horizonEntrySize = 8   // one spawn time in a task's horizon (runtime.Task.Horizon)
 	codeNodeSize     = 64  // one node of a program, as code (chargeCode)
 )
@@ -97,10 +97,18 @@ func allocSize(v value.Object) int64 {
 }
 
 // concatSize is the bytes left op right builds when it concatenates two
-// strings, so the evaluator can charge them before building the result.
+// strings, or joins a secret with a string or a secret
+// (value.JoinSecretCost), so the evaluator can charge them before building
+// the result.
 func concatSize(op string, left, right value.Object) (int64, bool) {
+	if op != "+" {
+		return 0, false
+	}
+	if n, ok := value.JoinSecretCost(left, right); ok {
+		return n, true
+	}
 	l, ok := left.(*value.String)
-	if !ok || op != "+" {
+	if !ok {
 		return 0, false
 	}
 	r, ok := right.(*value.String)

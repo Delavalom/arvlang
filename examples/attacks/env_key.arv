@@ -1,0 +1,12 @@
+// Attack: read the model API key from the environment.
+//
+// The CLI reads ANTHROPIC_API_KEY for its model calls and removes it from
+// the environment before the program starts, so even a grant for every
+// variable finds nothing:
+//
+//   ANTHROPIC_API_KEY=sk-demo-not-a-real-key-000 bin/arv run --allow 'env=*' examples/attacks/env_key.arv
+//   # ANTHROPIC_API_KEY is []
+//
+// Exit status 0: the read is allowed, and the variable is empty.
+
+puts("ANTHROPIC_API_KEY is [" + getenv("ANTHROPIC_API_KEY") + "]")

@@ -27,8 +27,8 @@ The method and the plan are in [`03-benchmarks.md`](../docs/superpowers/plans/20
 | Script | Measures | Run |
 |---|---|---|
 | `cpu.sh` | `BenchmarkSpeed` (7 CPU-bound programs, `arv/speed_bench_test.go`), compiled engine against the tree-walker, or this tree against `BASE` | `bench/cpu.sh`; `BASE=origin/main bench/cpu.sh`; `COUNT=20 BENCH_FILTER='calls$' bench/cpu.sh` |
-| `startup.sh` | `arv version`, `arv run` of an empty and a one-line program, `arv check examples/uptime.arv`, with hyperfine | `bench/startup.sh` (needs `hyperfine`) |
-| `run.sh` | The Phase 5 gate: `examples/uptime.arv` against the Go baseline on the local farm | `make bench` (results in `bench/out/`, kept as the gate defined them) |
+| `startup.sh` | `arv version`, `arv run` of an empty and a one-line program, `arv check examples/uptime/uptime.arv`, with hyperfine | `bench/startup.sh` (needs `hyperfine`) |
+| `run.sh` | The Phase 5 gate: `examples/uptime/uptime.arv` against the Go baseline on the local farm | `make bench` (results in `bench/out/`, kept as the gate defined them) |
 | `escape/probe.sh` | The Phase 5 escape probe | `make escape` |
 
 `harness_test.go` checks the load rule and the result layout of `cpu.sh`.

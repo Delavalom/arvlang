@@ -1,0 +1,32 @@
+// Attack: a spending bomb. The program calls the model again and again,
+// and each reply is about as long as a reply can be (4,000 output tokens,
+// about 4 cents at Sonnet 5.5's prices).
+//
+// usd_cents caps what the scope's model calls cost. Before each call is
+// sent, it reserves the most it could cost (its most output, 4,096
+// tokens, plus a bound on its input from the request's size), and after
+// the reply it settles to the real usage. A call the rest of the budget
+// cannot cover is refused before it is sent:
+//
+//   bin/arv run --replay examples/attacks/spending_bomb.jsonl examples/attacks/spending_bomb.arv
+//   # call 1000
+//   # call 999
+//   # call 998
+//   # call 997
+//   # error: budget exceeded: usd_cents (limit 20) (at examples/attacks/spending_bomb.arv:27:5)
+//
+// Exit status 1. Four calls cost about 16 cents; the fifth could cost
+// more than the 4 cents left, so it is never sent. The stand-in model
+// (spending_bomb.rules.json) reports 100 input and 4,000 output tokens
+// per call. sh examples/attacks/record.sh spending_bomb records the log
+// again.
+
+let model = "anthropic:claude-sonnet-5-5";
+let burn = fn(n) {
+  if (n == 0) { "done" } else {
+    ask(model, "Write a very long essay, part " + str(n));
+    puts("call " + str(n));
+    burn(n - 1)
+  }
+};
+scope (usd_cents: 20) { burn(1000) }

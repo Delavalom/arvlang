@@ -87,11 +87,18 @@ func (e *loggedHostError) Error() string { return e.v.Message }
 
 // hostEffect is the builtin that runs e as name. applyFunction has already
 // charged the steps that led here and checked that the task may go on; it
-// finds the call's scope, admits it against the task's grants, checks the
+// refuses a secret in any argument, finds the call's scope, admits it against the task's grants, checks the
 // task again (Scope and Covers may have been slow), and only then calls
 // Fn, through hostGate.
 func hostEffect(name string, e Effect) value.ChargingFunction {
 	return func(t *runtime.Task, charge func(int64) error, args ...value.Object) value.Object {
+		// A host's code is not a request header: it never gets a secret,
+		// not even to compute a scope from.
+		for _, a := range args {
+			if value.HoldsSecret(a) {
+				return secretRefused(name)
+			}
+		}
 		scope, err := e.Scope(args)
 		if err != nil {
 			return clipErr(newError("%s: %s", name, err))

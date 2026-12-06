@@ -19,6 +19,9 @@ func (in *Interpreter) ask(args []value.Object) value.Object {
 	if len(args) != 2 {
 		return newError("ask: want 2 arguments (model, prompt), got %d", len(args))
 	}
+	if errv := noSecretToModel("ask", args); errv != nil {
+		return errv
+	}
 	spec, ok1 := args[0].(*value.String)
 	prompt, ok2 := args[1].(*value.String)
 	if !ok1 || !ok2 {

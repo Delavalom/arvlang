@@ -19,7 +19,7 @@ func serverHost(t *testing.T) string {
 }
 
 // Acceptance (15-phase8-tooling.md 8.1, as amended in p81-plan-1.md): for
-// every file in examples/, arv check prints the set its header's arv run
+// every file in examples/ and in the demo folders below, arv check prints the set its header's arv run
 // line uses, except where that line grants less than the program can ask
 // for (agent.arv offers its model a tool it does not grant) or more than
 // the program text names (uptime and uptime-ergonomic write out/report.json under the line's fs_write=out) or
@@ -48,10 +48,31 @@ func TestP81ExamplesCheck(t *testing.T) {
 			"# http_get at 15:16: host not statically known\n" +
 			"# net at 22:34: scope not statically known\n" +
 			"# net at 33:34: scope not statically known\n",
+		// examples/resume (D3): the agent's spawn grants, and its tools'
+		// reads (read_source's file comes from the model, so it gets a note).
+		"research.arv": "--allow fs_read=examples/resume/sources\n--allow fs_read=examples/resume/sources/index.txt\n" +
+			"--allow llm=anthropic:claude-sonnet-5-5\n--allow tool=list_sources\n--allow tool=read_source\n" +
+			"# read_file at 16:30: path not statically known\n",
+		// examples/triage (D5): what its manifest header grants.
+		"triage.arv": "--allow net=api.github.com:443\n--allow fs_write=examples/triage/out/labels.json\n" +
+			"--allow llm=anthropic:claude-haiku-5-5\n",
+		// examples/datapull (D6): the URL is built per page, so the host is a
+		// note; the header grants net=api.github.com by hand.
+		"pull.arv": "--allow fs_write=examples/datapull/out/releases.csv\n--allow env=GITHUB_TOKEN\n" +
+			"# http at 23:13: host not statically known\n",
 	}
 	paths, err := filepath.Glob("../examples/*.arv")
 	if err != nil || len(paths) == 0 {
 		t.Fatalf("examples: %v %v", paths, err)
+	}
+	// The demos' folders. examples/runbook is left out: its approve is a
+	// host builtin that only its Go host defines.
+	for _, demo := range []string{"uptime", "resume", "triage", "datapull"} {
+		more, err := filepath.Glob(filepath.Join("..", "examples", demo, "*.arv"))
+		if err != nil || len(more) == 0 {
+			t.Fatalf("examples/%s: %v %v", demo, more, err)
+		}
+		paths = append(paths, more...)
 	}
 	for _, p := range paths {
 		name := filepath.Base(p)

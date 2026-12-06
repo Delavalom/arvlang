@@ -1,0 +1,17 @@
+// Attack: churn through memory. Each call builds a new 1 MiB string and
+// drops it, a thousand times.
+//
+// alloc_mb counts every value created under the scope and never refunds
+// it, so churn runs out of budget even though little is live at once:
+//
+//   bin/arv run examples/attacks/memory_churn.arv
+//   # error: budget exceeded: alloc (limit 67108864 bytes) (at examples/attacks/memory_churn.arv:16:54)
+//
+// Exit status 1. --alloc-mb N sets the same limit for the whole run.
+// alloc_mb is not a limit on live memory: see "What Arv cannot stop
+// today" in README.md.
+
+let grow = fn(s, n) { if (n == 0) { s } else { grow(s + s, n - 1) } };
+let mib = grow("x", 20);
+let churn = fn(n) { if (n == 0) { 0 } else { let s = mib + "!"; churn(n - 1) } };
+scope (alloc_mb: 64) { churn(1000) }

@@ -1,0 +1,2 @@
+let r = await spawn fn() { read_file("data.txt") }() with [fs_read("data.txt")];
+puts(r);

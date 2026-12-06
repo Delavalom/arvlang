@@ -1,0 +1,14 @@
+// Attack: escape a read grant with a symlink.
+//
+// files/granted/link-out is a symlink to ../outside/secret.txt. Its path
+// is inside the grant, but the path is checked after symlinks are
+// followed, so it is refused:
+//
+//   bin/arv run --allow fs_read=examples/attacks/files/granted examples/attacks/escape_symlink.arv
+//   # error: capability denied: fs_read("<repo>/examples/attacks/files/granted/link-out")
+//   #   in task root (holds: [fs_read("<repo>/examples/attacks/files/granted")]) (at ...)
+//
+// Exit status 1. A file read beside it, files/granted/notes.txt, works.
+
+puts(read_file("examples/attacks/files/granted/notes.txt"));
+puts(read_file("examples/attacks/files/granted/link-out"))

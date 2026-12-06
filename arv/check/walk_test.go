@@ -21,6 +21,8 @@ var nodeTypes = map[string]arvast.Node{
 	"AwaitExpression":     &arvast.AwaitExpression{},
 	"BlockStatement":      &arvast.BlockStatement{},
 	"Boolean":             &arvast.Boolean{},
+	"BreakStatement":      &arvast.BreakStatement{},
+	"ContinueStatement":   &arvast.ContinueStatement{},
 	"CallExpression":      &arvast.CallExpression{},
 	"ExpressionStatement": &arvast.ExpressionStatement{},
 	"ForExpression":       &arvast.ForExpression{},
@@ -39,6 +41,7 @@ var nodeTypes = map[string]arvast.Node{
 	"ScopeExpression":     &arvast.ScopeExpression{},
 	"SpawnExpression":     &arvast.SpawnExpression{},
 	"StringLiteral":       &arvast.StringLiteral{},
+	"WhileExpression":     &arvast.WhileExpression{},
 }
 
 // astFiles parses package ast's source, tests left out.
@@ -134,7 +137,9 @@ var nodeFields = map[string]string{
 	"AwaitExpression":     "Token Task",
 	"BlockStatement":      "Token Statements",
 	"Boolean":             "Token Value",
+	"BreakStatement":      "Token",
 	"CallExpression":      "Token Function Arguments",
+	"ContinueStatement":   "Token",
 	"ExpressionStatement": "Token Expression",
 	"ForExpression":       "Token Var Iterable Body",
 	"FunctionLiteral":     "Token Parameters Body",
@@ -153,6 +158,7 @@ var nodeFields = map[string]string{
 	"ScopeOption":         "Token Name Value",
 	"SpawnExpression":     "Token Call Caps",
 	"StringLiteral":       "Token Value",
+	"WhileExpression":     "Token Condition Body",
 }
 
 func TestNodeFieldsAreKnown(t *testing.T) {

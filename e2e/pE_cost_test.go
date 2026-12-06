@@ -11,7 +11,7 @@ import (
 
 // Phase 5E through the binary, continued: each new form costs what its
 // hand-written equivalent costs (G4, G6), the nesting limit holds for the
-// new chains, and examples/uptime-ergonomic.arv does what uptime.arv does.
+// new chains, and examples/uptime/uptime-ergonomic.arv does what uptime.arv does.
 
 // smallestLimit is the smallest value of flag (searched in [1, hi]) under
 // which src runs without a budget error of that kind. The root charges its
@@ -131,7 +131,7 @@ func TestPENesting(t *testing.T) {
 
 var latency = regexp.MustCompile(`"latency_ms": ?\d+`)
 
-// examples/uptime-ergonomic.arv, run by the binary with the grants its
+// examples/uptime/uptime-ergonomic.arv, run by the binary with the grants its
 // header names, writes the report uptime.arv writes and prints its line.
 // The targets cover up, down by status (404, 500) and down by a refused
 // connection (an effect error, restarted twice). Only the failing run's
@@ -168,7 +168,7 @@ func TestPEUptimeErgonomic(t *testing.T) {
 				if err := os.Mkdir(filepath.Join(dir, "out"), 0o755); err != nil {
 					t.Fatal(err)
 				}
-				abs, err := filepath.Abs(filepath.Join("..", "examples", script))
+				abs, err := filepath.Abs(filepath.Join("..", "examples", "uptime", script))
 				if err != nil {
 					t.Fatal(err)
 				}

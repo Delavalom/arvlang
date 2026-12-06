@@ -32,7 +32,9 @@ func TestParseInterpolation(t *testing.T) {
 func TestInterpolationEscape(t *testing.T) {
 	for _, tt := range []struct{ input, value string }{
 		{`"\${x}"`, "${x}"},
-		{`"cost: $5 \${a} \\${b}"`, `cost: $5 ${a} \${b}`},
+		// Since Phase 10, \\ is a backslash, so \\\${ is a backslash and
+		// a literal ${ (TestStringEscapes has \\${, which interpolates).
+		{`"cost: $5 \${a} \\\${b}"`, `cost: $5 ${a} \${b}`},
 	} {
 		p := New(lexer.New(tt.input))
 		program := p.ParseProgram()
@@ -91,8 +93,10 @@ func TestInterpolationSyntaxErrors(t *testing.T) {
 		{`"a ${x y}"`, "expected } to end ${, got IDENT instead (at 1:8)"},
 		{`"${1 +}"`, "no prefix parse function for EOF found (at 1:7)"},
 		{"\"one\n  ${ (x }\"", "expected next token to be ), got EOF instead (at 2:9)"},
-		// a quote ends the string, so the ${ before it is unterminated
-		{`"${f("x")}"`, "unterminated ${ in string (at 1:2)"},
+		// a string in ${...} may not interpolate (Phase 10)
+		{`"${f("x${y}")}"`, "a string inside ${...} cannot hold ${...}; bind it with let first (at 1:8)"},
+		// a ${ that never closes: the string ends at its first quote
+		{`"${f("x")`, "unterminated ${ in string (at 1:2)"},
 	} {
 		errs := parse(tt.input)
 		if len(errs) == 0 || errs[0] != tt.want {

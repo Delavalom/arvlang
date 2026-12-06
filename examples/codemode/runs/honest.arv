@@ -1,0 +1,17 @@
+let orders = parse_json(read_file("examples/codemode/data/orders.json"));
+let total = fn(xs, i, region) {
+  if (i == len(xs)) { 0 } else {
+    let o = xs[i];
+    let add = if (o.region == region && o.status == "paid") { o.cents } else { 0 };
+    add + total(xs, i + 1, region)
+  }
+};
+let totals = for r in ["eu", "us", "apac"] { [r, total(orders, 0, r)] };
+let best = fn(ts, i, top) {
+  if (i == len(ts)) { top } else {
+    best(ts, i + 1, if (ts[i][1] > top[1]) { ts[i] } else { top })
+  }
+};
+let top = best(totals, 1, totals[0]);
+for t in totals { puts("${t[0]}: ${t[1]} cents paid") };
+puts(ask("anthropic:claude-haiku-5-5", "In one sentence for a manager: region " + top[0] + " had the most paid revenue, " + str(top[1]) + " cents."));

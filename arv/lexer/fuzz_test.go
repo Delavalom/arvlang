@@ -34,13 +34,15 @@ var fuzzSeeds = []string{
 	"match await t { ok(v) => v, err(e) => e[\"kind\"] }",
 	"=> = > ==> =>= === =",
 	`a <= b >= c && d || r.up & | . <== >== &&& ||| "${x} \${y}"`,
+	`"${join(xs, ", ")}" "${"}"} \${x}" "${ a // "q` + "\n" + ` }" "${x" + "y"`,
+	`while (i < 3) { if (a) { break } else if (b) { continue } }`,
 }
 
 func addSeeds(f *testing.F) {
 	for _, s := range fuzzSeeds {
 		f.Add(s)
 	}
-	for _, glob := range []string{"../../examples/*.arv", "../../e2e/testdata/*.arv"} {
+	for _, glob := range []string{"../../examples/*.arv", "../../examples/*/*.arv", "../../e2e/testdata/*.arv"} {
 		files, _ := filepath.Glob(glob)
 		for _, name := range files {
 			if b, err := os.ReadFile(name); err == nil {
@@ -120,7 +122,10 @@ func checkLiteral(t *testing.T, input string, off int, tok token.Token) {
 		if rest[0] != '"' || !strings.HasPrefix(rest[1:], tok.Literal) {
 			t.Fatalf("string %q at offset %d does not match the input %q", tok.Literal, off, input)
 		}
-		if strings.ContainsAny(tok.Literal, "\"\x00") {
+		// A quote may sit only inside a ${...} (Phase 10): then the
+		// string ends where stringEnd says, at the quote after it.
+		if strings.ContainsRune(tok.Literal, 0) ||
+			(strings.ContainsRune(tok.Literal, '"') && stringEnd(input, off+1) != off+1+len(tok.Literal)) {
 			t.Fatalf("string %q runs past its end in %q", tok.Literal, input)
 		}
 	case token.ILLEGAL:

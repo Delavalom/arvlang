@@ -169,8 +169,9 @@ func TestPEInterpolation(t *testing.T) {
 		{name: "a hash literal inside", src: `puts("${ {1: 2}[1] }")`, stdout: "2\n"},
 		{name: "a block inside", src: `puts("${ if (1 <= 2) { 3 } else { 4 } }!")`, stdout: "3!\n"},
 		{name: "the escape", src: `puts("\${x} costs $5 {not} $ {x} $x")`, stdout: "${x} costs $5 {not} $ {x} $x\n"},
-		{name: "backslashes stay", src: `let v = 1; puts("a\nb\\${v}")`, stdout: "a\\nb\\${v}\n"},
-		{name: "backslash before a value", src: `let v = 1; puts("\" + "${v}")`, stdout: "\\1\n"},
+		// Phase 10: \n is a newline and \\ a backslash, so \\${v} interpolates.
+		{name: "escapes", src: `let v = 1; puts("a\nb\\${v}\q")`, stdout: "a\nb\\1\\q\n"},
+		{name: "backslash before a value", src: `let v = 1; puts("\\" + "${v}")`, stdout: "\\1\n"},
 		{name: "across lines", src: "let a = 1;\nputs(\"x\n${a +\n  1}y\")", stdout: "x\n2y\n"},
 		{name: "a comment inside", src: "let a = 1;\nputs(\"${a // a } brace\n}!\")", stdout: "1!\n"},
 		{name: "str is not $str", src: `let str = fn(x) { "mine" }; puts(str(1)); puts("${1}")`, stdout: "mine\n1\n"},
@@ -185,7 +186,7 @@ func TestPEInterpolation(t *testing.T) {
 		{name: "unterminated", src: "let x = 1;\nputs(\"a ${x\")", err: "parse error: unterminated ${ in string", at: "2:9"},
 		{name: "empty", src: `puts("${ }")`, err: "parse error: empty ${} in string", at: "1:7"},
 		{name: "two expressions", src: `puts("${x; y}")`, err: "parse error: expected } to end ${, got ; instead", at: "1:10"},
-		{name: "no string inside", src: `puts("${len("x")}")`, err: "parse error: unterminated ${ in string", at: "1:7"},
+		{name: "no interpolating string inside", src: `puts("${len("${1}")}")`, err: "parse error: a string inside ${...} cannot hold ${...}; bind it with let first", at: "1:14"},
 		{name: "parse error inside", src: "puts(\"a\n ${1 +}\")", err: "parse error: no prefix parse function for EOF found", at: "2:7"},
 	})
 }

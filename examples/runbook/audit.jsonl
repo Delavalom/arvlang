@@ -1,0 +1,11 @@
+{"v":4,"header":{"script_sha256":"52a3719a1c3e339e52a36d8a1da0152744f32a0a33024b74bd98288d6ad74a3d","grants":[{"kind":"k8s","scope":"staging"},{"kind":"k8s","scope":"prod"},{"kind":"approver","scope":"ops"}],"limits":{"timeout_ms":3600000},"cwd_sha256":"eb38088b1467c9f6156ad4e6d292fe459a8ef70e1f8b52ebc6a701097b04b78a","started":"2026-12-06T17:02:05Z"},"h":"801a15ec51f0aae8f4fcb32b69555c4b321ff10592872349f8dd69964b3f7c0c"}
+{"task":"root","seq":1,"kind":"host:k8s_plan","req":["staging","web.yaml@v2"],"res":"web.yaml@v1 -> web.yaml@v2","h":"c5c205c49733d6db4fec939720595cd16e72cb41b4d1f930f2d81e333c8b3194"}
+{"task":"root","seq":2,"kind":"puts","req":["plan staging: web.yaml@v1 -> web.yaml@v2"],"out":[0],"h":"021a938f79ba1884b86c4702900ba22cae26cfc545128e6948e99b7f2d8a8e58"}
+{"task":"root","seq":3,"kind":"host:approve","req":["ops","apply web.yaml@v2 to staging (web.yaml@v1 -> web.yaml@v2)"],"res":true,"h":"471c77998ed4667cfa3330d609c856d768f8a350fbbace2d5bf7e56374669908"}
+{"task":"root","seq":4,"kind":"host:k8s_apply","req":["staging","web.yaml@v2"],"res":{"hash":[["applied","web.yaml@v2"],["namespace","staging"]]},"h":"f4ccabdd717e602c2650b152efacf9c24e788b981f38473139a7e7295fd5c803"}
+{"task":"root","seq":5,"kind":"puts","req":["applied staging: web.yaml@v2"],"out":[1],"h":"9aca71b0ae3fc79cacbbd0fb731d15a3cdf99ebb36bb358546755afcb3e46292"}
+{"task":"root","seq":6,"kind":"host:k8s_plan","req":["prod","web.yaml@v2"],"res":"web.yaml@v1 -> web.yaml@v2","h":"35441553201fe9f9f313f0951ab72411a5de55654da8d77c88e03b0da614df92"}
+{"task":"root","seq":7,"kind":"puts","req":["plan prod: web.yaml@v1 -> web.yaml@v2"],"out":[2],"h":"df43b3b4d533c49dfa4033c60cb58f598a8f181c6a29bcdb41668a34f0d486c6"}
+{"task":"root","seq":8,"kind":"host:approve","req":["ops","apply web.yaml@v2 to prod (web.yaml@v1 -> web.yaml@v2)"],"res":false,"h":"8bb8846cb0294b2f0de39b219d266b1dda3929b77b4136f9c6772493768eb194"}
+{"task":"root","seq":9,"kind":"puts","req":["stopped: ops said no to prod, so nothing was applied there"],"out":[3],"h":"15ae6826664d3baff9e44e8c3c2719902c90ca0ee03c09de31988104b2b3dc55"}
+{"end":{"result":[false]},"h":"ecaa00e39c376396baccc033d66c89d08232356529a2c28883af9a30c8870561"}

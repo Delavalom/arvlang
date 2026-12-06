@@ -20,6 +20,8 @@ func (in *Interpreter) evalProgram(program *ast.Program, env *value.Environment)
 			return result.Value
 		case *value.Error:
 			return result
+		case *value.LoopJump:
+			return outOfLoop(result)
 		}
 	}
 	return result
@@ -32,8 +34,7 @@ func (in *Interpreter) evalBlockStatement(block *ast.BlockStatement, env *value.
 	var result value.Object = NIL // an empty block is nil, never Go nil
 	for _, statement := range block.Statements {
 		result = in.Eval(statement, env)
-		rt := result.Type()
-		if rt == value.RETURN_VALUE_VAL || rt == value.ERROR_VAL {
+		if abrupt(result) {
 			return result
 		}
 	}
@@ -92,6 +93,8 @@ func evalInfixExpression(operator string,
 		return evalIntegerInfixExpression(operator, left, right)
 	case left.Type() == value.STRING_VAL && right.Type() == value.STRING_VAL:
 		return evalStringInfixExpression(operator, left, right)
+	case left.Type() == value.SECRET_VAL || right.Type() == value.SECRET_VAL:
+		return evalSecretInfixExpression(operator, left, right)
 	case operator == "==":
 		return nativeBoolToBooleanObject(left == right)
 	case operator == "!=":
@@ -103,6 +106,20 @@ func evalInfixExpression(operator string,
 		return newError("unknown operator: %s %s %s", left.Type(), operator, right.Type())
 
 	}
+}
+
+// evalSecretInfixExpression is left op right when either is a secret: +
+// with a string or a secret joins them (value.JoinSecret); nothing else is
+// allowed. == and != are refused too, so a program cannot probe a secret
+// by comparing it with guesses.
+func evalSecretInfixExpression(operator string, left, right value.Object) value.Object {
+	if operator == "+" {
+		if s := value.JoinSecret(left, right); s != nil {
+			return s
+		}
+		return newError("type mismatch: %s + %s", left.Type(), right.Type())
+	}
+	return secretRefused(string(left.Type()) + " " + operator + " " + string(right.Type()))
 }
 
 // evalIntegerInfixExpression evaluates an integer infix expression value from the value system

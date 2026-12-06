@@ -1,0 +1,55 @@
+// arv:allow net=api.github.com
+// arv:allow env=GITHUB_TOKEN
+// arv:allow fs_write=examples/datapull/out
+//
+// Data pull with budgets (demo D6). It pages through every tag of a
+// GitHub repository, keeps the releases, and writes them as a CSV. Run it
+// from the repository root:
+//
+//   GITHUB_TOKEN=... bin/arv run --manifest examples/datapull/pull.arv
+//
+// The token is read with secret_env, so it is a secret: it can go in a
+// request header and nowhere else. puts, json, write_file, a model prompt
+// and the log all refuse it; the log holds only its SHA-256. The pull
+// runs in a scope that caps its memory and time, so a repository with far
+// more tags than expected stops the run instead of filling the machine.
+
+let repo = "cli/cli";
+let token = secret_env("GITHUB_TOKEN");
+let headers = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json"};
+
+let page = fn(n) {
+  let url = "https://api.github.com/repos/" + repo + "/tags?per_page=100&page=" + str(n);
+  let res = http({"url": url, "headers": headers});
+  if (res.status != 200) {
+    error("page " + str(n) + ": GitHub answered " + str(res.status));
+  }
+  parse_json(res.body)
+};
+
+// Pages until one comes back empty, 20 at most (break keeps the pages
+// read so far), within 32 MiB and a minute.
+let tags = scope (alloc_mb: 32, timeout_ms: 60000) {
+  let pages = for n in range(1, 21) {
+    let tags = page(n);
+    if (len(tags) == 0) { break }
+    tags
+  };
+  reduce(pages, [], fn(all, p) { reduce(p, all, push) })
+};
+
+// A release tag is vMAJOR.MINOR.PATCH, with no -rc or other suffix.
+let release = fn(t) {
+  starts_with(t.name, "v") && !contains(t.name, "-") && len(split(t.name, ".")) == 3
+};
+let row = fn(t) {
+  let v = split(slice(t.name, 1, len(t.name)), ".");
+  join([t.name, v[0], v[1], v[2], slice(t.commit.sha, 0, 12)], ",")
+};
+
+let rows = map(filter(tags, release), row);
+
+let csv = join(reduce(rows, ["tag,major,minor,patch,commit"], push), "\n") + "\n";
+write_file("examples/datapull/out/releases.csv", csv);
+puts("wrote examples/datapull/out/releases.csv: " + str(len(rows)) + " releases of " + repo);
+puts("newest: " + split(rows[0], ",")[0]);

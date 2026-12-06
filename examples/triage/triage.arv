@@ -1,0 +1,44 @@
+// arv:allow net=api.github.com
+// arv:allow llm=anthropic:claude-haiku-5-5
+// arv:allow fs_write=examples/triage/out
+//
+// Triage bot (demo D5). It reads the 50 newest open issues of a GitHub
+// repository, asks a model to label each one, and writes the labels to a
+// file. Run it from the repository root:
+//
+//   bin/arv run --manifest examples/triage/triage.arv
+//
+// The grants above are all it can use. Each issue is labelled in its own
+// task, which holds the model and nothing else: no network, no files. The
+// whole run shares one token and dollar budget. An issue's text is
+// untrusted, so a reply that is not one of the four labels becomes
+// "needs-triage" instead of being written as is.
+
+let repo = "golang/go";
+let model = "anthropic:claude-haiku-5-5";
+let allowed = {"bug": true, "feature": true, "docs": true, "question": true};
+
+let res = http_get("https://api.github.com/repos/" + repo + "/issues?state=open&per_page=50");
+if (res.status != 200) {
+  error("GitHub answered " + str(res.status));
+}
+// The issues API lists pull requests too; they carry a pull_request key.
+let issues = filter(parse_json(res.body), fn(i) { !has(i, "pull_request") });
+
+let classify = fn(issue) {
+  let prompt = "Label this GitHub issue with one word: bug, feature, docs or question. " +
+    "Answer with the word only.\nTitle: " + issue.title;
+  let reply = lower(trim(ask(model, prompt)));
+  let label = if (has(allowed, reply)) { reply } else { "needs-triage" };
+  {"number": issue.number, "title": issue.title, "label": label}
+};
+
+let labelled = scope (tasks: 10, tokens: 100000, usd_cents: 25, timeout_ms: 120000) {
+  await for issue in issues { spawn classify(issue) with [llm(model)] }
+};
+
+write_file("examples/triage/out/labels.json", json(labelled));
+let count = fn(l) { len(filter(labelled, fn(r) { r.label == l })) };
+let names = push(keys(allowed), "needs-triage");
+for l in names { puts(l + ": " + str(count(l))) };
+puts("wrote examples/triage/out/labels.json (" + str(len(labelled)) + " issues from " + repo + ")");

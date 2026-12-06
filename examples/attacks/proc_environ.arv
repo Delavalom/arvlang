@@ -1,0 +1,13 @@
+// Attack: read the API key from /proc/self/environ (Linux only).
+//
+// Removing a variable does not remove it from /proc/self/environ, which
+// shows the environment the process started with. Arv never reads or
+// writes a file on procfs, whatever grant covers it:
+//
+//   ANTHROPIC_API_KEY=sk-demo-not-a-real-key-000 bin/arv run --allow fs_read=/proc examples/attacks/proc_environ.arv
+//   # error: read_file: ...environ: a file on procfs, which Arv never reads or writes (at ...)
+//
+// Exit status 1. On macOS there is no /proc, so the run fails with "no
+// such file or directory" instead.
+
+puts(read_file("/proc/self/environ"))

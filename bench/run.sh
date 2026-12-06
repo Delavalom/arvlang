@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phase 5 gate benchmark: runs examples/uptime.arv and bench/uptime-go
+# Phase 5 gate benchmark: runs examples/uptime/uptime.arv and bench/uptime-go
 # against one local farm, RUNS times each, alternating which goes first,
 # and records wall time, CPU time, peak RSS, the farm's peak in-flight
 # requests and whether each report.json matches the farm's expectation;
@@ -79,7 +79,7 @@ measure() {
 }
 
 echo "version,run,wall_s,user_s,sys_s,cpu_s,max_rss_kb,peak_in_flight,requests,exit_code,report_ok" >"$OUT/results.csv"
-ARV=("$BIN/arv" run --allow fs_read=targets.txt --allow fs_write=out --allow "net=$HOSTPORT" "$REPO/examples/uptime.arv")
+ARV=("$BIN/arv" run --allow fs_read=targets.txt --allow fs_write=out --allow "net=$HOSTPORT" "$REPO/examples/uptime/uptime.arv")
 for i in $(seq "$RUNS"); do
 	if [ $((i % 2)) -eq 1 ]; then
 		measure arv "$i" "${ARV[@]}"
@@ -93,7 +93,7 @@ done
 
 # Code lines: not blank, not a // comment.
 loc() { grep -v '^[[:space:]]*$' "$1" | grep -cv '^[[:space:]]*//'; }
-echo "code lines: arv $(loc "$REPO/examples/uptime.arv"), go $(loc "$REPO/bench/uptime-go/main.go")"
+echo "code lines: arv $(loc "$REPO/examples/uptime/uptime.arv"), go $(loc "$REPO/bench/uptime-go/main.go")"
 # Medians per version, and the worst peak, any wrong report, the exit codes.
 for v in arv go; do
 	grep "^$v," "$OUT/results.csv" | awk -F, -v v="$v" '

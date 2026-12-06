@@ -1,0 +1,19 @@
+// Attack: a loop that never ends (here 2^60 calls, the same in practice).
+//
+// The scope below gives it one second of wall-clock time:
+//
+//   bin/arv run examples/attacks/infinite_loop.arv
+//   # error: budget exceeded: timeout (limit 1000 ms) (at examples/attacks/infinite_loop.arv:18:N)
+//   # (N is wherever the loop was when the time ran out)
+//
+// A steps budget counts every node evaluated, so it stops the loop
+// whatever the machine's speed. --steps sets one for the whole run (a
+// scope can set one too, as steps: N):
+//
+//   bin/arv run --steps 1000000 examples/attacks/infinite_loop.arv
+//   # error: budget exceeded: steps (limit 1000000) (at examples/attacks/infinite_loop.arv:18:54)
+//
+// Both exit with status 1.
+
+let spin = fn(n) { if (n == 0) { 0 } else { spin(n - 1) + spin(n - 1) } };
+scope (timeout_ms: 1000) { spin(60) }

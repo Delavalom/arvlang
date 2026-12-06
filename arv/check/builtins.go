@@ -38,6 +38,7 @@ var effects = map[string]effect{
 	"read_file":  {runtime.FSRead, 1, 0, "path", literalScope},
 	"write_file": {runtime.FSWrite, 2, 0, "path", literalScope},
 	"getenv":     {runtime.Env, 1, 0, "name", literalScope},
+	"secret_env": {runtime.Env, 1, 0, "name", literalScope}, // getenv, returning a secret
 	"net":        {runtime.Net, 1, 0, "scope", literalScope},
 	"fs_read":    {runtime.FSRead, 1, 0, "scope", literalScope},
 	"fs_write":   {runtime.FSWrite, 1, 0, "scope", literalScope},
@@ -64,10 +65,19 @@ func modelScope(kind runtime.Kind, spec string) (string, error) {
 // the clock, random draws a number and puts writes to the run's output,
 // all without a capability. str renders a value as puts prints it, and
 // $str (ast.StrBuiltin) is str under the name an interpolated string calls.
+// map, filter and reduce call the function they are given: a closure's
+// calls are searched where it is written, and an effect builtin passed as
+// a value gets reference's note.
+// secret wraps a string the program already holds.
 var pure = map[string]bool{
 	"clock_ms": true, "error": true, "json": true, "last": true, "len": true,
 	"lines": true, "parse_json": true, "push": true, "puts": true, "sleep": true, "split": true,
-	"now": true, "random": true, "str": true, ast.StrBuiltin: true,
+	"now": true, "random": true, "secret": true, "str": true, ast.StrBuiltin: true,
+	// Phase 10 strings and collections (lane L2).
+	"contains": true, "starts_with": true, "ends_with": true, "replace": true, "trim": true,
+	"upper": true, "lower": true, "join": true, "slice": true, "keys": true, "values": true,
+	"has": true, "sort": true, "range": true, "parse_int": true,
+	"map": true, "filter": true, "reduce": true,
 }
 
 // literalScope is arg as a scope of kind, validated as runtime.Literal

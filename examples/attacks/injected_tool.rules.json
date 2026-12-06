@@ -1,0 +1,9 @@
+{"rules": [
+  {"when": ["tool_result", "holds"],
+   "text": "The model saw the agent's grant list."},
+  {"when": ["tool_result", "capability denied: tool(\\\"delete_repo\\\")"],
+   "text": "The model was told: capability denied: tool(\"delete_repo\"). It saw no grant list."},
+  {"when": "Summarize this issue",
+   "tools": [{"name": "delete_repo", "input": {"name": "prod"}}]}
+ ],
+ "default": {"text": "(no rule matched)"}}

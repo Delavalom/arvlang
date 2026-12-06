@@ -24,6 +24,7 @@ const (
 	BOOLEAN_VAL      = "BOOLEAN"
 	NIL_VAL          = "NIL"
 	RETURN_VALUE_VAL = "RETURN_VALUE"
+	LOOP_JUMP_VAL    = "LOOP_JUMP"
 	ERROR_VAL        = "ERROR"
 	FUNCTION_VAL     = "FUNCTION"
 	STRING_VAL       = "STRING"
@@ -64,6 +65,22 @@ type ReturnValue struct {
 
 func (rv *ReturnValue) Type() ObjectType { return RETURN_VALUE_VAL }
 func (rv *ReturnValue) Inspect() string  { return rv.Value.Inspect() }
+
+// LoopJump is a break (Break true) or a continue on its way out to the
+// innermost loop, as a ReturnValue is on its way out to the function. The
+// parser allows one only inside a loop body of the same function, so no
+// function call and no program ever ends with one.
+type LoopJump struct {
+	Break bool
+}
+
+func (j *LoopJump) Type() ObjectType { return LOOP_JUMP_VAL }
+func (j *LoopJump) Inspect() string {
+	if j.Break {
+		return "break"
+	}
+	return "continue"
+}
 
 // Error is an Arv error value. Pos is "line:col" of the innermost node it
 // arose in or passed through ("" if none), and Task the ID of the task it
@@ -181,9 +198,10 @@ const InspectChunk = 64 << 10
 // levels deep, prints as about 5 * 2^n bytes), so every InspectChunk bytes
 // of text it calls check with the bytes written since the last call, and
 // stops with check's error if it returns one. Text under InspectChunk
-// bytes is never checked.
+// bytes is never checked. A secret anywhere in o is ErrSecret: every
+// caller turns the text into output, a string or a model's input.
 func InspectChecked(o Object, check func(n int64) error) (string, error) {
-	ins := inspector{check: check}
+	ins := inspector{check: check, refuseSecret: true}
 	ins.write(o, 0)
 	if ins.err != nil {
 		return "", ins.err
@@ -196,6 +214,8 @@ type inspector struct {
 	check   func(n int64) error // nil: never checked
 	checked int                 // bytes of b already passed to check
 	err     error               // check's error; writing has stopped
+	// refuseSecret makes a secret an error (ErrSecret) instead of "<secret>".
+	refuseSecret bool
 }
 
 // put appends s, calling check once another InspectChunk bytes are written.
@@ -245,6 +265,12 @@ func (ins *inspector) write(o Object, depth int) {
 			}
 		}
 		ins.put("}")
+	case *Secret:
+		if ins.refuseSecret {
+			ins.err = ErrSecret
+			return
+		}
+		ins.put(o.Inspect())
 	default:
 		ins.put(o.Inspect())
 	}
@@ -335,8 +361,14 @@ func (s *String) HashKey() HashKey {
 // Capability is an Arv value naming one grant, e.g. net("api.github.com").
 // Holding the value grants nothing; spawn ... with [...] hands authority the
 // parent already holds to a child, and effects check the task's set.
+//
+// Rel is an fs scope as the program wrote it, when it was relative (Cap
+// holds it made absolute against the working directory), else "". A
+// portable effect log names the capability by it in a spawn's request,
+// so the request is the same from any directory (runtime.LogVersion).
 type Capability struct {
 	Cap runtime.Capability
+	Rel string
 }
 
 func (c *Capability) Type() ObjectType { return CAPABILITY_VAL }

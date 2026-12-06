@@ -60,7 +60,7 @@ Part of [`00-roadmap.md`](00-roadmap.md).
 
 ## B2. Startup time (S)
 
-- `arv run empty.arv`, `arv version` and `arv check examples/uptime.arv`, against `python3 -c pass`, `node -e 0`, `deno run empty.ts` and `starlark empty.star`.
+- `arv run empty.arv`, `arv version` and `arv check examples/uptime/uptime.arv`, against `python3 -c pass`, `node -e 0`, `deno run empty.ts` and `starlark empty.star`.
 - Include `arv run --manifest` on a 100-line script. Its pre-check runs before `--timeout` starts (18a Phase 8.1).
 - **Target:** under 10 ms to the first effect for an empty script on machine B.
 

@@ -1,0 +1,6 @@
+bug: 6
+feature: 0
+docs: 0
+question: 15
+needs-triage: 0
+wrote examples/triage/out/labels.json (21 issues from golang/go)
