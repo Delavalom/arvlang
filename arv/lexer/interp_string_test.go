@@ -1,7 +1,9 @@
 package lexer
 
 import (
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/delavalom/arvlang/arv/token"
 )
@@ -54,19 +56,21 @@ func TestStringLiteralsInsideInterpolation(t *testing.T) {
 
 // After a ${ that never closes, the rest of the input lexes strings the
 // old way (each ends at its first quote), so lexing stays linear in the
-// input however many open ${ it holds.
+// input however many open ${ it holds. 200000 of them take milliseconds;
+// a scan to the end per string would take minutes.
 func TestUnclosedInterpolationsLexLinearly(t *testing.T) {
-	src := ""
-	for i := 0; i < 20000; i++ {
-		src += `"${x`
-	}
+	src := strings.Repeat(`"${x`, 200000)
+	start := time.Now()
 	l := New(src)
 	n := 0
 	for l.NextToken().Type != token.EOF {
 		n++
 	}
-	if n < 20000 {
+	if n < 200000 {
 		t.Fatalf("%d tokens", n)
+	}
+	if d := time.Since(start); d > 20*time.Second {
+		t.Fatalf("lexing took %v", d)
 	}
 }
 
