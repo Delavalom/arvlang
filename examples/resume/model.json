@@ -1,0 +1,11 @@
+{"rules": [
+  {"when": "Service: cdn-edge", "delay_ms": 400, "in": 900, "out": 40,
+   "text": "The longest outage was orders-db on 2026-11-12, down 47 minutes, because its disk filled with write-ahead log after a replica fell behind."},
+  {"when": "Service: orders-db", "delay_ms": 400, "in": 700, "out": 30,
+   "tools": [{"name": "read_source", "input": {"file": "cdn-edge.md"}}]},
+  {"when": "Service: api-gateway", "delay_ms": 400, "in": 500, "out": 30,
+   "tools": [{"name": "read_source", "input": {"file": "orders-db.md"}}]},
+  {"when": "tool_result", "delay_ms": 400, "in": 300, "out": 30,
+   "tools": [{"name": "read_source", "input": {"file": "api-gateway.md"}}]}
+ ],
+ "default": {"delay_ms": 400, "in": 200, "out": 20, "tools": [{"name": "list_sources", "input": {}}]}}

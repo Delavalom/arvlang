@@ -1,0 +1,28 @@
+// A research agent for the kill -9 demo (examples/resume/run.sh). It
+// reads three incident notes under examples/resume/sources, one tool call
+// at a time, and answers which outage was longest. The agent holds the
+// model, its two tools and read access to that one folder, nothing else.
+//
+//   ARV_ANTHROPIC_URL=... ANTHROPIC_API_KEY=... bin/arv run \
+//     --allow llm=anthropic:claude-sonnet-5-5 --allow tool=list_sources \
+//     --allow tool=read_source --allow fs_read=examples/resume/sources \
+//     --record run.jsonl examples/resume/research.arv
+
+let model = "anthropic:claude-sonnet-5-5";
+let dir = "examples/resume/sources/";
+
+let tools = {
+  "list_sources": fn() { read_file(dir + "index.txt") },
+  "read_source":  fn(file) { read_file(dir + file) }
+};
+let about = {
+  "list_sources": "List the incident notes, one file name per line",
+  "read_source":  "Read one incident note by its file name"
+};
+
+let goal = "Read every incident note. Which outage last month was longest, and what was its cause? Answer in one sentence.";
+let answer = scope (tokens: 50000, usd_cents: 25, max_turns: 8) {
+  await spawn agent(model, goal, tools, about)
+    with [llm(model), tool("list_sources"), tool("read_source"), fs_read("examples/resume/sources")]
+};
+puts(answer);
