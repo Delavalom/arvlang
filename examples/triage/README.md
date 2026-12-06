@@ -37,9 +37,9 @@ bin/arv run examples/triage/triage.arv
 ```bash
 bin/arv run --replay examples/triage/run.jsonl examples/triage/triage.arv
 # bug: 6
-# feature: 1
+# feature: 0
 # docs: 0
-# question: 14
+# question: 15
 # needs-triage: 0
 # wrote examples/triage/out/labels.json (21 issues from golang/go)
 ```
