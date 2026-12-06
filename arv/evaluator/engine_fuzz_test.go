@@ -33,6 +33,7 @@ func FuzzEnginesAgreeSource(f *testing.F) {
 	for _, c := range loopCases { // else if, while, break, continue, strings in ${} (Phase 10)
 		f.Add(c.src)
 	}
+	f.Add(`let xs = ["a\tb", "say \"hi\"", "C:\\x"]; [join(xs, "\n"), "${len(xs)}\n", "\${n} \\${len(xs)}"]`) // escapes (Phase 10)
 	f.Add(`let f = fn(n) { let g = fn() { [n, {"k": -(if (n > 1) { return n * 2 } else { n })}] }; [g(), if (n < 3) { return "${g()}" } else { 0 }] }; [f(1), f(2), f(3)]`)
 	f.Fuzz(func(t *testing.T, src string) {
 		if len(src) > 2000 || !deterministicSource(src) {

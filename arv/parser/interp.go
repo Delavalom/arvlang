@@ -14,7 +14,7 @@ import (
 func (p *Parser) parseStringLiteral() ast.Expression {
 	tok := p.curToken
 	if !strings.Contains(tok.Literal, "${") {
-		return &ast.StringLiteral{Token: tok, Value: tok.Literal}
+		return &ast.StringLiteral{Token: tok, Value: unescape(tok.Literal)}
 	}
 	return p.parseInterpolated(tok)
 }
@@ -58,6 +58,9 @@ func (p *Parser) parseInterpolated(tok token.Token) ast.Expression {
 		}
 		rest := s.src[s.i:]
 		switch {
+		case len(rest) > 1 && rest[0] == '\\' && escapes[rest[1]] != 0:
+			piece.WriteByte(escapes[rest[1]])
+			s.skip(2)
 		case strings.HasPrefix(rest, `\${`):
 			piece.WriteString("${")
 			s.skip(3)
@@ -160,4 +163,32 @@ func (s *spans) skip(n int) {
 		}
 		s.i++
 	}
+}
+
+// escapes are the characters a backslash escapes in a string literal
+// (Phase 10): \n, \t, \r, \" and \\. \${ is a literal ${ (see
+// parseInterpolated). Any other backslash stays as written, so a program
+// written before escapes existed means what it meant.
+var escapes = [256]byte{'n': '\n', 't': '\t', 'r': '\r', '"': '"', '\\': '\\'}
+
+// unescape is a literal's text with its escapes made characters. It is
+// for a literal with no ${ (parseInterpolated handles the rest), so \$
+// stays as written.
+func unescape(lit string) string {
+	i := strings.IndexByte(lit, '\\')
+	if i < 0 {
+		return lit
+	}
+	var b strings.Builder
+	b.Grow(len(lit))
+	b.WriteString(lit[:i])
+	for ; i < len(lit); i++ {
+		if lit[i] == '\\' && i+1 < len(lit) && escapes[lit[i+1]] != 0 {
+			b.WriteByte(escapes[lit[i+1]])
+			i++
+			continue
+		}
+		b.WriteByte(lit[i])
+	}
+	return b.String()
 }

@@ -12,14 +12,15 @@ import (
 // end a string) inside a string literal on line 2, and checks:
 //   - parsing is deterministic, and every error is placed inside the
 //     input, at or after the literal's opening quote;
-//   - a text without ${ is exactly the string literal it always was (G1);
+//   - a text without ${ is the string literal it always was, with its
+//     escapes (\n, \t, \r, \" and \\, Phase 10) made characters (G1);
 //   - otherwise the literal is a + chain of string pieces and $str calls
 //     that tiles the text: each piece starts where the last one ended
 //     (the first at the opening quote), spells its value with \${ read as
 //     ${, and each call sits at its ${, holds what its source between ${
 //     and the balancing } parses to, and places it there (G5).
 func FuzzInterpolationParse(f *testing.F) {
-	for _, s := range []string{"", "plain $ { } $x", "a ${x} b", "${x}", "${x}${y}", `\${x}`, `\\${x}`, `a\${b}${c}`,
+	for _, s := range []string{"", "plain $ { } $x", "a ${x} b", "${x}", "${x}${y}", `\${x}`, `\\${x}`, `a\${b}${c}`, `a\n${b}\t\\`, `\\\${x}`, `x\`,
 		"${ {1: 2}[1] }", "${ if (a) { 1 } else { 2 } }", "${a && b || c <= d >= e}", "${r.up.in}",
 		"${\n  a +\n  b\n}tail", "${ a // } comment\n}", "${", "${}", "${a; b}", "${ (a }", "${a}}", "{${a}", "$${a}",
 		"${fn(x) { x }(1)}", "${ [1, {2: 3}] }", "x\n${a}\ny ${b}", "${!a}${-b}"} {
@@ -56,7 +57,7 @@ func FuzzInterpolationParse(f *testing.F) {
 		}
 		e := prog.Statements[1].(*ast.ExpressionStatement).Expression
 		if !strings.Contains(text, "${") {
-			if lit, ok := e.(*ast.StringLiteral); !ok || lit.Value != text || lit.Token.Literal != text {
+			if lit, ok := e.(*ast.StringLiteral); !ok || lit.Value != unescape(text) || lit.Token.Literal != text {
 				t.Fatalf("%q without ${ parsed as %T %s", src, e, e.String())
 			}
 			return
@@ -131,12 +132,21 @@ func checkTiles(t *testing.T, src string, quote int, parts []ast.Expression) {
 }
 
 // spell checks that src from offset from spells value (\${ reads as ${,
-// and no unescaped ${ is text) and returns the offset after it.
+// an escape as its character, and no unescaped ${ is text) and returns
+// the offset after it.
 func spell(t *testing.T, src string, from int, value string) int {
 	t.Helper()
 	j := from
 	for k := 0; k < len(value); {
 		switch rest := src[j:]; {
+		// An escape inside the literal; a \ just before the closing quote
+		// is text (the lexer ended the string there, at its first quote,
+		// because no unescaped quote closed it).
+		case j+1 < len(src)-1 && rest[0] == '\\' && escapes[rest[1]] != 0:
+			if value[k] != escapes[rest[1]] {
+				t.Fatalf("%q: the escape at %d is %q in the text, want %q", src, j, value[k], escapes[rest[1]])
+			}
+			j, k = j+2, k+1
 		case strings.HasPrefix(rest, `\${`) && strings.HasPrefix(value[k:], "${"):
 			j, k = j+3, k+2
 		case strings.HasPrefix(rest, "${"):

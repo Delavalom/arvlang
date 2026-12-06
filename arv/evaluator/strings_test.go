@@ -23,7 +23,8 @@ func TestStringBuiltins(t *testing.T) {
 		{`replace("a-b", "-", "")`, `ab`},
 		{`replace("", "x", "y")`, ``},
 		{`len(trim("  a b  "))`, `3`},
-		{"trim(\"\\t x \\r\\n\")", `\t x \r\n`}, // no escapes in Arv: these are literal
+		{"trim(\"\\t x \\r\\n\")", `x`},    // escapes (Phase 10): a tab, a CR and a newline
+		{"trim(\"\\q x \\d\")", `\q x \d`}, // an unknown escape stays as written
 		{"trim(\"\t x \r\n\")", `x`},
 		{`trim("")`, ``},
 		{`upper("Arv 1x")`, `ARV 1X`},

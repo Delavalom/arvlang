@@ -128,6 +128,8 @@ func (l *Lexer) readString() string {
 // stringEnd is the index of the quote that ends the string whose text
 // starts at s[from], or -1 if no quote does: the input ends (or reaches a
 // NUL, which ends it for the lexer), or a ${ never closes.
+// \\ and \" are one unit each, so \" does not end the string and
+// "a\\" ends at its last quote.
 func stringEnd(s string, from int) int {
 	for i := from; i < len(s); {
 		switch {
@@ -135,6 +137,8 @@ func stringEnd(s string, from int) int {
 			return i
 		case s[i] == 0:
 			return -1
+		case strings.HasPrefix(s[i:], `\\`), strings.HasPrefix(s[i:], `\"`):
+			i += 2 // an escaped backslash or quote (Phase 10)
 		case strings.HasPrefix(s[i:], `\${`):
 			i += 3
 		case strings.HasPrefix(s[i:], "${"):

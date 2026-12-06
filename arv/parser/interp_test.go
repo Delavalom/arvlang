@@ -32,7 +32,9 @@ func TestParseInterpolation(t *testing.T) {
 func TestInterpolationEscape(t *testing.T) {
 	for _, tt := range []struct{ input, value string }{
 		{`"\${x}"`, "${x}"},
-		{`"cost: $5 \${a} \\${b}"`, `cost: $5 ${a} \${b}`},
+		// Since Phase 10, \\ is a backslash, so \\\${ is a backslash and
+		// a literal ${ (TestStringEscapes has \\${, which interpolates).
+		{`"cost: $5 \${a} \\\${b}"`, `cost: $5 ${a} \${b}`},
 	} {
 		p := New(lexer.New(tt.input))
 		program := p.ParseProgram()
