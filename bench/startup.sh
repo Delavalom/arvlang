@@ -38,7 +38,7 @@ printf 'puts(1 + 1);\n' >"$BUILD/one.arv"
 	-n 'arv version' "$BUILD/arv version" \
 	-n 'arv run empty.arv' "$BUILD/arv run $BUILD/empty.arv" \
 	-n 'arv run one.arv' "$BUILD/arv run $BUILD/one.arv" \
-	-n 'arv check uptime.arv' "$BUILD/arv check examples/uptime.arv")
+	-n 'arv check uptime.arv' "$BUILD/arv check examples/uptime/uptime.arv")
 
 finish_env "$OUT"
 cat "$OUT/hyperfine.md"

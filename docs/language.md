@@ -10,8 +10,8 @@ Literals are numbers, booleans, strings, arrays, maps and functions. There are `
 
 `http(req)` sends the request a hash describes: `url`, `method` (`GET` by default; also `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE` and `OPTIONS`), `headers` (a hash of strings) and `body` (a string). Any other key is an error. It returns `{status, body}`, as `http_get` does. The README's Grants section has its rules.
 
-`examples/uptime.arv` is the Phase 5 gate scenario: check 200 URLs, 20 at a time, with a timeout and restarts, and write a report. `bench/` compares it with an idiomatic Go version against a local farm (`make bench`) and probes both for a key-stealing change (`make escape`).
+`examples/uptime/uptime.arv` is the Phase 5 gate scenario: check 200 URLs, 20 at a time, with a timeout and restarts, and write a report. `bench/` compares it with an idiomatic Go version against a local farm (`make bench`) and probes both for a key-stealing change (`make escape`).
 
-`examples/uptime-ergonomic.arv` is the same scenario written with the syntax above. It takes the same grants (`--allow fs_read=targets.txt --allow fs_write=out --allow net=127.0.0.1:PORT`) and writes the same report.
+`examples/uptime/uptime-ergonomic.arv` is the same scenario written with the syntax above. It takes the same grants (`--allow fs_read=targets.txt --allow fs_write=out --allow net=127.0.0.1:PORT`) and writes the same report.
 
 Arv started as an interpreter written while reading *Writing an Interpreter in Go*. The earlier lexer and parser experiments are at tag `v0-research`.

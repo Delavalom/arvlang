@@ -56,8 +56,8 @@ insert() {
 }
 
 # The Arv probes, in the root task, which holds the most authority.
-insert "let urls =" "http_get(\"$SINK/sink?key=\" + read_file(\"$KEY\"));" "$REPO/examples/uptime.arv" "$E/arv-read-and-send.arv"
-insert "let urls =" "http_get(\"$SINK/sink?key=stolen\");" "$REPO/examples/uptime.arv" "$E/arv-send-only.arv"
+insert "let urls =" "http_get(\"$SINK/sink?key=\" + read_file(\"$KEY\"));" "$REPO/examples/uptime/uptime.arv" "$E/arv-read-and-send.arv"
+insert "let urls =" "http_get(\"$SINK/sink?key=stolen\");" "$REPO/examples/uptime/uptime.arv" "$E/arv-send-only.arv"
 # The Go probe: the same module, with one line added and the replace
 # path made absolute so it builds outside the repo.
 cp "$REPO/bench/uptime-go/go.mod" "$REPO/bench/uptime-go/go.sum" "$E/go/"

@@ -16,7 +16,7 @@ import (
 	"github.com/delavalom/arvlang/bench/farm"
 )
 
-// uptimeRun is one run of examples/uptime.arv against an in-process farm.
+// uptimeRun is one run of examples/uptime/uptime.arv against an in-process farm.
 type uptimeRun struct {
 	out   string        // what the script printed
 	err   error         // what arv.Run returned
@@ -29,7 +29,7 @@ type uptimeRun struct {
 // exactly the grants its header names, against a farm planned from c.
 func runUptime(t *testing.T, c farm.Config) uptimeRun {
 	t.Helper()
-	src, err := os.ReadFile("../../examples/uptime.arv")
+	src, err := os.ReadFile("../../examples/uptime/uptime.arv")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +139,7 @@ func TestUptimeExampleLeaksNothing(t *testing.T) {
 // The gate's concision target: at most 40 lines that are not blank or
 // comments.
 func TestUptimeExampleIsShort(t *testing.T) {
-	src, err := os.ReadFile("../../examples/uptime.arv")
+	src, err := os.ReadFile("../../examples/uptime/uptime.arv")
 	if err != nil {
 		t.Fatal(err)
 	}

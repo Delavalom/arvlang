@@ -97,7 +97,7 @@ func TestSameReportAsTheArvExample(t *testing.T) {
 	goReport := readReport(t, filepath.Join(dir, "out", "report.json"))
 	goTotal := f.Stats().Total
 
-	src, err := os.ReadFile("../../examples/uptime.arv")
+	src, err := os.ReadFile("../../examples/uptime/uptime.arv")
 	if err != nil {
 		t.Fatal(err)
 	}
