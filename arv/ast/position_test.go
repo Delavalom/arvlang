@@ -19,6 +19,9 @@ func TestPosUsesLeftmostOperand(t *testing.T) {
 	}{
 		{a, 2, 3}, {sum, 2, 3}, {call, 4, 1}, {index, 4, 1},
 		{&ScopeExpression{Token: at(7, 9)}, 7, 9},
+		{&WhileExpression{Token: at(8, 2)}, 8, 2},
+		{&BreakStatement{Token: at(9, 3)}, 9, 3},
+		{&ContinueStatement{Token: at(10, 4)}, 10, 4},
 		{&Program{}, 0, 0}, {nil, 0, 0}, {&Identifier{}, 0, 0},
 	} {
 		if line, col := Pos(tt.n); line != tt.line || col != tt.col {
