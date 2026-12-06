@@ -40,7 +40,7 @@ func addSeeds(f *testing.F) {
 	for _, s := range fuzzSeeds {
 		f.Add(s)
 	}
-	for _, glob := range []string{"../../examples/*.arv", "../../e2e/testdata/*.arv"} {
+	for _, glob := range []string{"../../examples/*.arv", "../../examples/*/*.arv", "../../e2e/testdata/*.arv"} {
 		files, _ := filepath.Glob(glob)
 		for _, name := range files {
 			if b, err := os.ReadFile(name); err == nil {

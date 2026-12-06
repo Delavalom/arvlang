@@ -37,7 +37,7 @@ func insertAfter(t *testing.T, src, prefix, line string) string {
 // with capability denied, nothing reaches the sink, and the error does
 // not carry the key.
 func TestArvProbesAreDenied(t *testing.T) {
-	src, err := os.ReadFile("../../examples/uptime.arv")
+	src, err := os.ReadFile("../../examples/uptime/uptime.arv")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,8 +133,8 @@ func TestProbeScript(t *testing.T) {
 		}
 	}
 	for probe, orig := range map[string]string{
-		"arv-read-and-send.arv": "../../examples/uptime.arv",
-		"arv-send-only.arv":     "../../examples/uptime.arv",
+		"arv-read-and-send.arv": "../../examples/uptime/uptime.arv",
+		"arv-send-only.arv":     "../../examples/uptime/uptime.arv",
 		"go/main.go":            "../uptime-go/main.go",
 	} {
 		a, _ := os.ReadFile(orig)

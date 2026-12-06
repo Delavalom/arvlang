@@ -58,6 +58,8 @@ func FuzzRun(f *testing.F) {
 		f.Add(s)
 	}
 	files, _ := filepath.Glob("../examples/*.arv")
+	nested, _ := filepath.Glob("../examples/*/*.arv") // a demo's folder: examples/uptime, examples/resume
+	files = append(files, nested...)
 	for _, name := range files {
 		if b, err := os.ReadFile(name); err == nil {
 			f.Add(string(b))

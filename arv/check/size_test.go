@@ -33,6 +33,8 @@ func TestSizeCountsWhatWalkVisits(t *testing.T) {
 match r { ok(v) => if (v) { v } else { 0 }, err(e) => e.message }; for x in [1, 2] { puts(x) }`,
 	}
 	files, _ := filepath.Glob("../../examples/*.arv")
+	nested, _ := filepath.Glob("../../examples/*/*.arv") // a demo's folder
+	files = append(files, nested...)
 	for _, f := range files {
 		b, err := os.ReadFile(f)
 		if err != nil {

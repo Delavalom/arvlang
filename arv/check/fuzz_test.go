@@ -11,7 +11,7 @@ import (
 // FuzzCheck: arv check reads untrusted programs. It must never panic, must
 // give the same report every time, and must print every grant as one line.
 func FuzzCheck(f *testing.F) {
-	for _, dir := range []string{"../../examples", "../../e2e/testdata"} {
+	for _, dir := range []string{"../../examples", "../../examples/*", "../../e2e/testdata"} {
 		paths, _ := filepath.Glob(filepath.Join(dir, "*.arv"))
 		for _, p := range paths {
 			if src, err := os.ReadFile(p); err == nil {
