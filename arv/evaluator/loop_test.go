@@ -45,6 +45,7 @@ var loopCases = []returnCase{
 	{"break from an interpolation", `for x in [1, 2] { "<${if (x == 2) { break } else { x }}>" }`, "[<1>]", ""},
 	{"continue from a match arm", `for x in [1, 2, 3] { match x { ok(v) => if (v == 2) { continue } else { v }, err(e) => e } }`, "[1, 3]", ""},
 	{"break from a match subject", `for x in [1, 2] { match (if (x == 2) { break } else { x }) { ok(v) => v, err(e) => "err" } }`, "[1]", ""},
+	{"a jump in a match subject is never bound", `for x in [1, 2] { match (if (x == 2) { break } else { x }) { ok(v) => "m", err(e) => "e" } }`, "[m]", ""},
 	{"break from a nested block", `for x in [1, 2] { if (true) { if (x == 2) { break } } ; x }`, "[1]", ""},
 	{"continue from an operand", `for x in [1, 2, 3] { 10 + (if (x == 2) { continue } else { x }) }`, "[11, 13]", ""},
 	{"break from an array element", `for x in [1, 2] { [x, if (x == 2) { break } else { 0 }, puts("later")] }`, "[[1, 0, nil]]", "later\n"},

@@ -26,6 +26,7 @@ func TestStringLiteralsInsideInterpolation(t *testing.T) {
 		{`"${ f("\${") }"`, []string{`${ f("\${") }`}},
 		// \${ is a literal ${: its quote ends the string as before
 		{`"\${" + "x"`, []string{`\${`, "+", "x"}},
+		{`"\${" + "}"`, []string{`\${`, "+", "}"}},
 		{`"\\${x}"`, []string{`\\${x}`}},
 		// a ${ that never closes: the string ends at its first quote,
 		// as it always did, and the parser reports the open ${
