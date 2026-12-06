@@ -53,13 +53,21 @@ func TestP81ExamplesCheck(t *testing.T) {
 		"research.arv": "--allow fs_read=examples/resume/sources\n--allow fs_read=examples/resume/sources/index.txt\n" +
 			"--allow llm=anthropic:claude-sonnet-5-5\n--allow tool=list_sources\n--allow tool=read_source\n" +
 			"# read_file at 16:30: path not statically known\n",
+		// examples/triage (D5): what its manifest header grants.
+		"triage.arv": "--allow net=api.github.com:443\n--allow fs_write=examples/triage/out/labels.json\n" +
+			"--allow llm=anthropic:claude-haiku-5-5\n",
+		// examples/datapull (D6): the URL is built per page, so the host is a
+		// note; the header grants net=api.github.com by hand.
+		"pull.arv": "--allow fs_write=examples/datapull/out/releases.csv\n--allow env=GITHUB_TOKEN\n" +
+			"# http at 23:13: host not statically known\n",
 	}
 	paths, err := filepath.Glob("../examples/*.arv")
 	if err != nil || len(paths) == 0 {
 		t.Fatalf("examples: %v %v", paths, err)
 	}
-	// The demos' folders (examples/uptime, examples/resume).
-	for _, demo := range []string{"uptime", "resume"} {
+	// The demos' folders. examples/runbook is left out: its approve is a
+	// host builtin that only its Go host defines.
+	for _, demo := range []string{"uptime", "resume", "triage", "datapull"} {
 		more, err := filepath.Glob(filepath.Join("..", "examples", demo, "*.arv"))
 		if err != nil || len(more) == 0 {
 			t.Fatalf("examples/%s: %v %v", demo, more, err)
