@@ -21,7 +21,15 @@ import (
 // a settlement past it, llm_settle, when a tokens or usd_cents level
 // limits the call; a version 2 log of such a run has neither, and would
 // diverge at its first model call, so ReadLog refuses version 2 too.
-const LogVersion = 3
+// Version 4 is portable (logpath.go): a path under the directory the run
+// was recorded in is stored relative to it, and the header holds that
+// directory's hash, CwdSHA256, instead of the directory, Cwd. ReadLog
+// still reads version 3, and a run replaying or resuming one keeps its
+// absolute paths (EffectLog.Portable).
+const LogVersion = 4
+
+// MinLogVersion is the oldest log version ReadLog reads.
+const MinLogVersion = 3
 
 // LogRecord is one line of an effect log (JSON Lines). The first line holds
 // V and Header, the last of a finished run holds End, and every line in
@@ -76,11 +84,16 @@ type LogRecord struct {
 }
 
 // Header describes the recorded run: what replay needs to run it again.
+// A version 3 header names the directory the run was recorded in, Cwd; a
+// version 4 header holds its hash instead, CwdSHA256 (empty if the
+// recording could not tell its directory), and an fs grant under it is
+// relative (RelPath).
 type Header struct {
 	ScriptSHA256 string     `json:"script_sha256"`
 	Grants       []LogGrant `json:"grants"`
 	Limits       LogLimits  `json:"limits"`
 	Cwd          string     `json:"cwd,omitempty"`
+	CwdSHA256    string     `json:"cwd_sha256,omitempty"`
 	Started      string     `json:"started,omitempty"`
 }
 
@@ -182,7 +195,9 @@ func (lw *logWriter) append(r *LogRecord) error {
 
 // Log is an effect log read back and verified (ReadLog).
 type Log struct {
-	Header Header
+	// Version is the log's format version, MinLogVersion to LogVersion.
+	Version int
+	Header  Header
 	// End is the closing line, nil if the run did not finish: it was
 	// killed, or its host cancelled it.
 	End *End
@@ -280,13 +295,16 @@ func (l *Log) add(rec *LogRecord, lineNo int, seen map[uint64]bool) error {
 	case l.End != nil:
 		return errors.New("a line after the end of the run")
 	case lineNo == 1:
-		if rec.V >= 1 && rec.V < LogVersion && rec.Header != nil {
-			return fmt.Errorf("an effect log of version %d, from an earlier build; this build reads version %d: record the run again", rec.V, LogVersion)
+		if rec.V >= 1 && rec.V < MinLogVersion && rec.Header != nil {
+			return fmt.Errorf("an effect log of version %d, from an earlier build; this build reads versions %d to %d: record the run again", rec.V, MinLogVersion, LogVersion)
 		}
-		if rec.V != LogVersion || rec.Header == nil || !bare(rec) {
+		if rec.V < MinLogVersion || rec.V > LogVersion || rec.Header == nil || !bare(rec) {
 			return fmt.Errorf("want a version %d header first", LogVersion)
 		}
-		l.Header = *rec.Header
+		if rec.V < 4 && rec.Header.CwdSHA256 != "" || rec.V >= 4 && rec.Header.Cwd != "" {
+			return fmt.Errorf("a version %d header names its directory as only version 3 does, or hashes it as only version 4 does", rec.V)
+		}
+		l.Version, l.Header = rec.V, *rec.Header
 		if l.Header.Grants == nil {
 			l.Header.Grants = []LogGrant{}
 		}

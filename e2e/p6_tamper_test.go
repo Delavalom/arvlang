@@ -106,8 +106,8 @@ puts(http_get("{{SERVER}}/ok?id={{ID}}&n=2")["body"])`)
 		{"swapped lines, chained", string(rechain([]byte(strings.Join(swap, "")))), "where 1 comes next"},
 		{"swapped lines", strings.Join(swap, ""), "hash chain broken"},
 		{"a line twice, chained", string(rechain([]byte(lines[0] + lines[1] + lines[1] + strings.Join(lines[2:], "")))), "comes next"},
-		{"version 1", string(rechain([]byte(strings.Replace(string(good), `{"v":3,`, `{"v":1,`, 1)))), "record the run again"},
-		{"version 2", string(rechain([]byte(strings.Replace(string(good), `{"v":3,`, `{"v":2,`, 1)))), "record the run again"},
+		{"version 1", string(rechain([]byte(strings.Replace(string(good), `{"v":4,`, `{"v":1,`, 1)))), "record the run again"},
+		{"version 2", string(rechain([]byte(strings.Replace(string(good), `{"v":4,`, `{"v":2,`, 1)))), "record the run again"},
 		{"a second header", string(rechain([]byte(lines[0] + lines[0] + strings.Join(lines[1:], "")))), "second header"},
 		{"bytes after the end", string(good) + "{}", "after the end"},
 	} {
@@ -128,9 +128,10 @@ puts(http_get("{{SERVER}}/ok?id={{ID}}&n=2")["body"])`)
 	}
 }
 
-// A log from another directory warns, and replays (nothing in it is a
-// relative path); a log of another script warns, then diverges at the
-// first effect that differs, naming both.
+// A log from another directory warns, naming the directory relative
+// paths resolve against (the log holds only a hash of its own), and
+// replays; a log of another script warns, then diverges at the first
+// effect that differs, naming both.
 func TestP6MismatchedLogs(t *testing.T) {
 	t.Parallel()
 	dir, script, good := p6Recorded(t, `puts(http_get("{{SERVER}}/ok?id={{ID}}&n=1")["body"])`)
@@ -138,8 +139,8 @@ func TestP6MismatchedLogs(t *testing.T) {
 	log := filepath.Join(other, "run.jsonl")
 	mustWrite(t, log, string(good))
 	rep := logRun(t, other, "run", "--replay", log, script)
-	if rep.code != 0 || rep.stdout != okBody+"\n" || !strings.Contains(rep.stderr, "warning: the log was recorded in ") ||
-		!strings.Contains(rep.stderr, filepath.Base(dir)) {
+	if rep.code != 0 || rep.stdout != okBody+"\n" || !strings.Contains(rep.stderr, "warning: the log was recorded in another directory") ||
+		!strings.Contains(rep.stderr, filepath.Base(other)) || strings.Contains(rep.stderr, filepath.Base(dir)) {
 		t.Fatalf("a replay in another directory\n%s", rep)
 	}
 	otherScript := p6Script(t, dir, "q.arv", `puts(getenv("HOME"))`)

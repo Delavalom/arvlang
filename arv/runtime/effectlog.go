@@ -83,13 +83,19 @@ type EffectLog struct {
 	clockOnce sync.Once // ClockOffset
 	clock     int64
 	clockOK   bool
+
+	// portable: the log is of version 4 or later, so its paths under the
+	// recording directory are relative (logpath.go). cwd is the canonical
+	// directory they are relative to in this run (SetCwd), or "".
+	portable bool
+	cwd      string
 }
 
 // NewRecorder starts a log on w for a run described by h. Every line is
 // one write to w; sync, unless nil, runs after each (fsync). Output goes
 // to out.
 func NewRecorder(w io.Writer, h Header, out io.Writer, sync func() error) (*EffectLog, error) {
-	l := &EffectLog{mode: Record, w: &logWriter{w: w, sync: sync}, out: newOutput(out, nil), start: time.Now()}
+	l := &EffectLog{mode: Record, w: &logWriter{w: w, sync: sync}, out: newOutput(out, nil), start: time.Now(), portable: true}
 	if err := l.w.append(&LogRecord{V: LogVersion, Header: &h}); err != nil {
 		return nil, err
 	}
@@ -105,7 +111,8 @@ func NewReplayer(log *Log, out io.Writer) (*EffectLog, error) {
 	if log.End == nil {
 		return nil, ErrUnfinished
 	}
-	l := &EffectLog{mode: Replay, log: log, out: newOutput(out, log.outs), consumed: map[string]uint64{}, start: time.Now()}
+	l := &EffectLog{mode: Replay, log: log, out: newOutput(out, log.outs), consumed: map[string]uint64{}, start: time.Now(),
+		portable: log.Version >= 4}
 	l.countRecords()
 	l.st.active.Store(1) // the root task
 	return l, nil
@@ -316,7 +323,7 @@ func NewResumer(log *Log, w io.Writer, out io.Writer, sync func() error) *Effect
 	}
 	lw := &logWriter{w: w, sync: sync, prev: log.last}
 	l := &EffectLog{mode: Resume, log: log, w: lw, out: newOutput(out, log.outs), consumed: map[string]uint64{},
-		start: time.Now().Add(-time.Duration(log.at) * time.Millisecond)}
+		start: time.Now().Add(-time.Duration(log.at) * time.Millisecond), portable: log.Version >= 4}
 	l.countRecords()
 	l.st.active.Store(1) // the root task
 	return l
@@ -324,6 +331,37 @@ func NewResumer(log *Log, w io.Writer, out io.Writer, sync func() error) *Effect
 
 // Mode is what the log does.
 func (l *EffectLog) Mode() Mode { return l.mode }
+
+// SetCwd sets dir, a canonical directory (LogCwd), as the one this run
+// maps paths against: a recording stores a path under it relative to it,
+// and a replay or resume resolves the log's relative paths against it.
+// Call it before the run starts. Without it, nothing is mapped, and a
+// relative path in the log is an error.
+func (l *EffectLog) SetCwd(dir string) { l.cwd = dir }
+
+// Portable reports that the log's paths under the recording directory
+// are relative (a version 4 log): a version 3 log replays and resumes
+// with its absolute paths, as it was written.
+func (l *EffectLog) Portable() bool { return l.portable }
+
+// RelPath is p, a canonical path, as the log stores it (RelPath against
+// the run's directory), or p for a log that is not Portable.
+func (l *EffectLog) RelPath(p string) string {
+	if !l.portable {
+		return p
+	}
+	return RelPath(p, l.cwd)
+}
+
+// AbsPath is p, a path as the log stores it, resolved (AbsPath against
+// the run's directory). A log that is not Portable has only absolute
+// paths: p is returned as it is.
+func (l *EffectLog) AbsPath(p string) (string, error) {
+	if !l.portable {
+		return p, nil
+	}
+	return AbsPath(p, l.cwd)
+}
 
 // Log is the log read back (Replay, Resume), else nil.
 func (l *EffectLog) Log() *Log { return l.log }

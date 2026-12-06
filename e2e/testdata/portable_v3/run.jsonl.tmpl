@@ -1,0 +1,6 @@
+{"v":3,"header":{"script_sha256":"62f7db27be8a058144b34f367d9481e2d2e68e14dc4a835673bdb8c488e77898","grants":[{"kind":"fs_read","scope":"@DIR@/data.txt"}],"limits":{"timeout_ms":600000},"cwd":"@DIR@","started":"2026-12-06T16:44:57Z"},"h":"2d0e35933d771bdd6ed43d41495d801602536cbfea1aa5d57e4765aad2643bb4"}
+{"task":"root","seq":1,"kind":"spawn","req":["fs_read(\"@DIR@/data.txt\")"],"res":[["fs_read","@DIR@/data.txt"]],"charged":3538,"began":1,"at":1,"h":"5645b989b5c14a229d1686ed3c9b3c483ae571e9ee72bffa61c24efb32359547"}
+{"task":"root/0","seq":1,"kind":"read_file","req":["data.txt"],"res":"hello from v3\u000a","charged":3369,"began":1,"at":3,"h":"33129be7275f0e181f06c5f8cf10773277a6a1162f4e5df0559056c54c084b0b"}
+{"task":"root/0","seq":2,"kind":"done","at":3,"h":"696afff3e5fd4e5a90106aa5446a91ba6e76e563d84c95b13cec45cab9659045"}
+{"task":"root","seq":2,"kind":"puts","req":["hello from v3\u000a"],"out":[0],"began":4,"at":4,"h":"a2c7e7b47f57f7d4b8a1f35b89a7d75cba8267884bee575d17bf09063b30d059"}
+{"end":{"result":[null]},"h":"3dcda1009843a5e391703703f886bb5be766defd9bd835dfa2e2ca55f6e59eec"}
