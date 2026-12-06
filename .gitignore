@@ -68,3 +68,7 @@ dist/
 
 # Brand card renders (brand/render.sh); only brand/banner.png is committed
 brand/out/
+
+# Demo outputs (examples/*/out)
+examples/triage/out/
+examples/datapull/out/
