@@ -15,6 +15,8 @@ import (
 //	a && b       if (a) { b } else { false }
 //	a || b       if (a) { true } else { b }
 //	"t${e}u"     "t" + str(e) + "u"   (empty pieces left out)
+//	if (c) { x } else if (d) { y } else { z }
+//	             if (c) { x } else { if (d) { y } else { z } }
 //
 // Every other node is written the same way in both. The two programs must
 // give the same value or error, print the same output, and be charged the
@@ -37,15 +39,17 @@ func (g *egen) next() int {
 }
 
 type enode struct {
-	kind  string // atom, field, and, or, bin, if, not, neg, tick, spawn, ret, interp
+	kind  string // atom, field, and, or, bin, if, elif, not, neg, tick, spawn, ret, brk, cont, while, interp
 	text  string // atom: its source; field: the key; bin: the operator
 	kids  []*enode
 	texts []string // interp: len(kids)+1 text pieces
 }
 
-// The atoms hold no string literal and no ${, so any of them can sit
-// inside ${...}. boom fails; h.missing is nil.
-var eAtoms = []string{"0", "1", "7", "a", "b", "s", "xs", "true", "false", "(1 / 0)", "tick(a)"}
+// The atoms hold no ${, so any of them can sit inside ${...}; since Phase
+// 10 that includes string literals, with braces, a // and an escaped \${
+// in them. (1 / 0) fails; h.missing is nil.
+var eAtoms = []string{"0", "1", "7", "a", "b", "s", "xs", "true", "false", "(1 / 0)", "tick(a)",
+	`"q"`, `"}"`, `"{ //"`, `"\${a}"`, `", "`}
 
 var eFields = []string{"up", "n", "name", "missing", "in", "sub"}
 
@@ -77,12 +81,19 @@ func (g *egen) gen(depth int, inStr bool) *enode {
 	case k == 4:
 		op := eBinops[g.next()%len(eBinops)]
 		return &enode{kind: "bin", text: op, kids: []*enode{g.gen(depth-1, inStr), g.gen(depth-1, inStr)}}
+	case k == 5 && c&64 != 0: // else if: two conditions, three values
+		n := &enode{kind: "elif"}
+		for i := 0; i < 5; i++ {
+			n.kids = append(n.kids, g.gen(depth-1, inStr))
+		}
+		return n
 	case k == 5:
 		return &enode{kind: "if", kids: []*enode{g.gen(depth-1, inStr), g.gen(depth-1, inStr), g.gen(depth-1, inStr)}}
 	case k == 6:
-		kinds := []string{"not", "neg", "tick", "spawn", "ret"}
+		kinds := []string{"not", "neg", "tick", "spawn", "ret", "brk", "cont", "while"}
 		n := &enode{kind: kinds[g.next()%len(kinds)], kids: []*enode{g.gen(depth-1, inStr)}}
-		if n.kind == "ret" { // the condition, then the value returned
+		if n.kind != "not" && n.kind != "neg" && n.kind != "tick" && n.kind != "spawn" {
+			// ret, brk, cont, while: the condition, then a value
 			n.kids = append(n.kids, g.gen(depth-1, inStr))
 		}
 		return n
@@ -135,6 +146,17 @@ func (n *enode) write(ergonomic bool) string {
 		return "(" + k(0) + " " + n.text + " " + k(1) + ")"
 	case "if":
 		return "(if (" + k(0) + ") { " + k(1) + " } else { " + k(2) + " })"
+	case "elif":
+		if ergonomic {
+			return "(if (" + k(0) + ") { " + k(1) + " } else if (" + k(2) + ") { " + k(3) + " } else { " + k(4) + " })"
+		}
+		return "(if (" + k(0) + ") { " + k(1) + " } else { if (" + k(2) + ") { " + k(3) + " } else { " + k(4) + " } })"
+	case "brk": // Phase 10: break in a for, from a nested if
+		return "(for i in [1, 2, 3] { if (i == 2) { if (" + k(0) + ") { break } }; [i, " + k(1) + "] })"
+	case "cont": // continue in a for, from a value position
+		return "(for i in [1, 2, 3] { [i, if (" + k(0) + ") { continue } else { " + k(1) + " }] })"
+	case "while": // a while with continue and break, in its own function
+		return "fn() { let w = 0; while (w < 3) { let w = w + 1; if (w == 1) { continue }; if (" + k(0) + ") { break }; tick(" + k(1) + ") }; w }()"
 	case "not":
 		return "(!" + k(0) + ")"
 	case "neg":
