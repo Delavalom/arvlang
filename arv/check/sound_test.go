@@ -65,7 +65,11 @@ func (g *gen) leafExpr() (call string, constructors []string) {
 	case 0:
 		lit, f := fmt.Sprintf("ARV_P81_%d", n), fmt.Sprintf(`ep + "%d"`, n)
 		g.needs["env="+lit] = true
-		return g.arg(lit, f, call1("getenv"), false), []string{g.arg(lit, f, call1("env"), true)}
+		read := "getenv"
+		if g.leaf%2 == 0 { // the same need, a secret result (no extra draw: seeds keep their programs)
+			read = "secret_env"
+		}
+		return g.arg(lit, f, call1(read), false), []string{g.arg(lit, f, call1("env"), true)}
 	case 1:
 		lit, f := fmt.Sprintf("r%d.txt", n), fmt.Sprintf(`rp + "%d" + ext`, n)
 		g.needs["fs_read="+lit] = true

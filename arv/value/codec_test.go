@@ -49,6 +49,8 @@ func same(a, b Object) bool {
 		return true
 	case *Error:
 		return *a == *b.(*Error)
+	case *Secret:
+		return a.Digest() == b.(*Secret).Digest()
 	}
 	return a.Inspect() == b.Inspect()
 }
@@ -169,7 +171,8 @@ func TestEncodeRequestIsLoose(t *testing.T) {
 // FuzzDecode: Decode never panics, and whatever it accepts encodes and
 // decodes again to the same bytes.
 func FuzzDecode(f *testing.F) {
-	for _, s := range []string{`null`, `[1,"a",{"bytes":"/w=="}]`, `{"hash":[["k",[true]]]}`, `{"error":["m","user","1:1","root"]}`, `-0`, `"\u0000"`} {
+	for _, s := range []string{`null`, `[1,"a",{"bytes":"/w=="}]`, `{"hash":[["k",[true]]]}`, `{"error":["m","user","1:1","root"]}`, `-0`, `"\u0000"`,
+		`{"secret":"sha256:` + strings.Repeat("ab", 32) + `"}`, `[{"secret":"sha256:00"}]`} {
 		f.Add([]byte(s))
 	}
 	f.Fuzz(func(t *testing.T, b []byte) {

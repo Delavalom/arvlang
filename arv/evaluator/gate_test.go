@@ -14,7 +14,7 @@ import (
 // prints it.
 var pureBuiltins = []string{"len", "last", "push", "error", "json", "parse_json", "split", "lines", "net", "fs_read", "fs_write", "env", "llm", "tool", "str", ast.StrBuiltin,
 	"contains", "starts_with", "ends_with", "replace", "trim", "upper", "lower", "join", "slice",
-	"keys", "values", "has", "sort", "range", "parse_int"}
+	"keys", "values", "has", "sort", "range", "parse_int", "secret"}
 
 // gatedInside are the builtins that are no effect themselves but make
 // effects through the gate under other names: ask and agent ask the host
@@ -28,7 +28,7 @@ var gatedInside = []string{"ask", "agent", "map", "filter", "reduce"}
 // gate under its own name. A new builtin must be put in one class or the
 // other here, so none reaches the world unlogged.
 func TestEveryBuiltinIsPureOrAnEffect(t *testing.T) {
-	effects := []string{"http_get", "http", "read_file", "write_file", "getenv", "sleep", "clock_ms", "now", "random", "puts"}
+	effects := []string{"http_get", "http", "read_file", "write_file", "getenv", "secret_env", "sleep", "clock_ms", "now", "random", "puts"}
 	for name, b := range builtins {
 		switch {
 		case slices.Contains(pureBuiltins, name):

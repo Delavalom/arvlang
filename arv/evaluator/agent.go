@@ -32,6 +32,9 @@ func (in *Interpreter) agent(args []value.Object) value.Object {
 	if len(args) != 3 && len(args) != 4 {
 		return newError("agent: want 3 or 4 arguments (model, goal, tools[, descriptions]), got %d", len(args))
 	}
+	if errv := noSecretToModel("agent", args); errv != nil {
+		return errv
+	}
 	spec, ok1 := args[0].(*value.String)
 	goal, ok2 := args[1].(*value.String)
 	if !ok1 || !ok2 {
@@ -133,6 +136,9 @@ func (in *Interpreter) runTool(tools map[string]agentTool, use llm.Block) (text 
 	}
 	if s, ok := result.(*value.String); ok {
 		return s.Value, false, nil // already charged
+	}
+	if value.HoldsSecret(result) {
+		return fail(secretToolResult)
 	}
 	// Anything else goes back as JSON, which json() charges as it builds
 	// it; a value JSON cannot hold (a fn) as its printed form.

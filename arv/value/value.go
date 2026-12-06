@@ -181,9 +181,10 @@ const InspectChunk = 64 << 10
 // levels deep, prints as about 5 * 2^n bytes), so every InspectChunk bytes
 // of text it calls check with the bytes written since the last call, and
 // stops with check's error if it returns one. Text under InspectChunk
-// bytes is never checked.
+// bytes is never checked. A secret anywhere in o is ErrSecret: every
+// caller turns the text into output, a string or a model's input.
 func InspectChecked(o Object, check func(n int64) error) (string, error) {
-	ins := inspector{check: check}
+	ins := inspector{check: check, refuseSecret: true}
 	ins.write(o, 0)
 	if ins.err != nil {
 		return "", ins.err
@@ -196,6 +197,8 @@ type inspector struct {
 	check   func(n int64) error // nil: never checked
 	checked int                 // bytes of b already passed to check
 	err     error               // check's error; writing has stopped
+	// refuseSecret makes a secret an error (ErrSecret) instead of "<secret>".
+	refuseSecret bool
 }
 
 // put appends s, calling check once another InspectChunk bytes are written.
@@ -245,6 +248,12 @@ func (ins *inspector) write(o Object, depth int) {
 			}
 		}
 		ins.put("}")
+	case *Secret:
+		if ins.refuseSecret {
+			ins.err = ErrSecret
+			return
+		}
+		ins.put(o.Inspect())
 	default:
 		ins.put(o.Inspect())
 	}
