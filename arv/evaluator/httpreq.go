@@ -63,7 +63,9 @@ func headerLineSize(name, val string) int64 { return int64(len(name) + len(val) 
 // dialled and every redirect. The request is checked before anything is
 // required or sent, and its body and headers are charged before it is
 // sent. The effect log records the request as the program wrote it,
-// headers and body included.
+// headers and body included, except a header value that is a secret
+// (secret_env, secret): the request sends its text, the log has its
+// digest (value.Encode).
 func httpRequest(t *runtime.Task, charge func(int64) error, args ...value.Object) value.Object {
 	spec, errObj := requestSpec(args)
 	if errObj != nil {
@@ -178,17 +180,28 @@ func requestHeaders(v value.Object) ([][2]string, *value.Error) {
 			return nil, newError("http: header %s given twice", quoteClipped(name))
 		}
 		seen[canon] = true
-		s, ok := p.Value.(*value.String)
-		if !ok {
-			return nil, newError("http: header %s must be STRING, got %s", quoteClipped(name), p.Value.Type())
+		var val string
+		switch v := p.Value.(type) {
+		case *value.String:
+			val = v.Value
+		case *value.Secret:
+			// The one place a secret's text goes: the request. The log has
+			// the request as the program wrote it, the secret as its digest.
+			text, known := v.Reveal()
+			if !known {
+				return nil, unknownSecret(name)
+			}
+			val = text
+		default:
+			return nil, newError("http: header %s must be STRING or SECRET, got %s", quoteClipped(name), p.Value.Type())
 		}
-		if !validHeaderValue(s.Value) {
+		if !validHeaderValue(val) {
 			return nil, newError("http: header %s: value has CR, LF or another control byte", quoteClipped(name))
 		}
-		if size += headerLineSize(canon, s.Value); size > maxReqHeaderBytes {
+		if size += headerLineSize(canon, val); size > maxReqHeaderBytes {
 			return nil, newError("http: headers are %d bytes (max %d)", size, maxReqHeaderBytes)
 		}
-		out = append(out, [2]string{canon, s.Value})
+		out = append(out, [2]string{canon, val})
 	}
 	return out, nil
 }

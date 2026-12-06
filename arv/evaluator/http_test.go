@@ -142,7 +142,7 @@ func TestHTTPRequestErrors(t *testing.T) {
 		{map[string]value.Object{"url": u, "method": s("get")}, `http: method "get" is not one of GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS`},
 		{map[string]value.Object{"url": u, "method": s("CONNECT")}, `http: method "CONNECT" is not one of GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS`},
 		{map[string]value.Object{"url": u, "headers": &value.Array{}}, "http: headers must be HASH, got ARRAY"},
-		{map[string]value.Object{"url": u, "headers": value.NewHash(map[string]value.Object{"X-A": &value.Integer{Value: 1}})}, `http: header "X-A" must be STRING, got INTEGER`},
+		{map[string]value.Object{"url": u, "headers": value.NewHash(map[string]value.Object{"X-A": &value.Integer{Value: 1}})}, `http: header "X-A" must be STRING or SECRET, got INTEGER`},
 		{map[string]value.Object{"url": u, "body": NIL}, "http: body must be STRING, got NIL"},
 		{map[string]value.Object{"url": u, "body": s(strings.Repeat("b", maxBody+1))}, "http: body is 10485761 bytes long (max 10485760)"},
 		{map[string]value.Object{"url": s("ftp://x/")}, `http: invalid url "ftp://x/"`},

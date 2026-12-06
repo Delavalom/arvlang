@@ -1,6 +1,7 @@
 package evaluator
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/delavalom/arvlang/arv/ast"
@@ -42,6 +43,9 @@ func str(t *runtime.Task, charge func(int64) error, args ...value.Object) value.
 		}
 		return nil
 	})
+	if errors.Is(err, value.ErrSecret) {
+		return secretRefused("str")
+	}
 	if err != nil {
 		return errorValue(err)
 	}

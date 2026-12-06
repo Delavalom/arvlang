@@ -86,5 +86,8 @@ func (in *Interpreter) effect(kind string, args []value.Object, do func(charge f
 	if err != nil {
 		return errorOf(in.Task.Log().Diverge("at task %s: the log's result for %s does not decode: %s", in.Task.ID, kind, err), runtime.KindReplay)
 	}
+	if s, ok := v.(*value.Secret); ok && kind == "secret_env" {
+		return relearn(in.Task, args, s)
+	}
 	return v
 }

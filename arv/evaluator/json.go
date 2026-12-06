@@ -152,6 +152,8 @@ func (w *jsonWriter) value(o value.Object, depth int) {
 			return
 		}
 		w.hash(o, depth)
+	case *value.Secret:
+		w.fail(secretRefused("json"))
 	default:
 		w.fail(newError("json: cannot encode %s", o.Type()))
 	}

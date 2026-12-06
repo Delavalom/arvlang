@@ -97,10 +97,18 @@ func allocSize(v value.Object) int64 {
 }
 
 // concatSize is the bytes left op right builds when it concatenates two
-// strings, so the evaluator can charge them before building the result.
+// strings, or joins a secret with a string or a secret
+// (value.JoinSecretCost), so the evaluator can charge them before building
+// the result.
 func concatSize(op string, left, right value.Object) (int64, bool) {
+	if op != "+" {
+		return 0, false
+	}
+	if n, ok := value.JoinSecretCost(left, right); ok {
+		return n, true
+	}
 	l, ok := left.(*value.String)
-	if !ok || op != "+" {
+	if !ok {
 		return 0, false
 	}
 	r, ok := right.(*value.String)
