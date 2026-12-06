@@ -68,6 +68,10 @@ var pure = map[string]bool{
 	"clock_ms": true, "error": true, "json": true, "last": true, "len": true,
 	"lines": true, "parse_json": true, "push": true, "puts": true, "sleep": true, "split": true,
 	"now": true, "random": true, "str": true, ast.StrBuiltin: true,
+	// Phase 10 strings and collections (lane L2).
+	"contains": true, "starts_with": true, "ends_with": true, "replace": true, "trim": true,
+	"upper": true, "lower": true, "join": true, "slice": true, "keys": true, "values": true,
+	"has": true, "sort": true, "range": true, "parse_int": true,
 }
 
 // literalScope is arg as a scope of kind, validated as runtime.Literal

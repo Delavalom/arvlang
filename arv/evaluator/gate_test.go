@@ -12,7 +12,9 @@ import (
 // the working directory, which a log's header records (see Phase 6 notes).
 // str and ast.StrBuiltin (what "${x}" calls) render a value as puts
 // prints it.
-var pureBuiltins = []string{"len", "last", "push", "error", "json", "parse_json", "split", "lines", "net", "fs_read", "fs_write", "env", "llm", "tool", "str", ast.StrBuiltin}
+var pureBuiltins = []string{"len", "last", "push", "error", "json", "parse_json", "split", "lines", "net", "fs_read", "fs_write", "env", "llm", "tool", "str", ast.StrBuiltin,
+	"contains", "starts_with", "ends_with", "replace", "trim", "upper", "lower", "join", "slice",
+	"keys", "values", "has", "sort", "range", "parse_int"}
 
 // gatedInside are the builtins that are no effect themselves but make
 // effects through the gate under other names: ask and agent ask the host
