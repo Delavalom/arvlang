@@ -79,6 +79,9 @@ func Size(root Node) int {
 		case *ForExpression:
 			push(x.Iterable)
 			push(x.Body)
+		case *WhileExpression:
+			push(x.Condition)
+			push(x.Body)
 		case *MatchExpression:
 			push(x.Subject)
 			push(x.Ok)

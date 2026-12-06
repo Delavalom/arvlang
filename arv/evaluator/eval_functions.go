@@ -20,6 +20,8 @@ func (in *Interpreter) evalProgram(program *ast.Program, env *value.Environment)
 			return result.Value
 		case *value.Error:
 			return result
+		case *value.LoopJump:
+			return outOfLoop(result)
 		}
 	}
 	return result
@@ -32,8 +34,7 @@ func (in *Interpreter) evalBlockStatement(block *ast.BlockStatement, env *value.
 	var result value.Object = NIL // an empty block is nil, never Go nil
 	for _, statement := range block.Statements {
 		result = in.Eval(statement, env)
-		rt := result.Type()
-		if rt == value.RETURN_VALUE_VAL || rt == value.ERROR_VAL {
+		if abrupt(result) {
 			return result
 		}
 	}

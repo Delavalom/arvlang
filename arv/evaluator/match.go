@@ -37,7 +37,7 @@ func (in *Interpreter) evalMatch(node *ast.MatchExpression, env *value.Environme
 // builds that arm's environment; done is the match's value instead when
 // no arm runs. Compiled code (compileMatch) shares it.
 func (in *Interpreter) matchArm(node *ast.MatchExpression, env *value.Environment, subject value.Object) (body ast.Expression, armEnv *value.Environment, done value.Object) {
-	if subject.Type() == value.RETURN_VALUE_VAL {
+	if leaving(subject) { // a return, break or continue is not matched
 		return nil, nil, subject
 	}
 	name, body := node.OkName, node.Ok

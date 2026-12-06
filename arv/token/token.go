@@ -59,6 +59,9 @@ const (
 	FOR      = "FOR"
 	IN       = "IN"
 	MATCH    = "MATCH"
+	WHILE    = "WHILE"
+	BREAK    = "BREAK"
+	CONTINUE = "CONTINUE"
 
 	STRING = "STRING"
 

@@ -50,6 +50,12 @@ func Pos(n Node) (line, col int) {
 			return x.Token.Line, x.Token.Col
 		case *MatchExpression:
 			return x.Token.Line, x.Token.Col
+		case *WhileExpression:
+			return x.Token.Line, x.Token.Col
+		case *BreakStatement:
+			return x.Token.Line, x.Token.Col
+		case *ContinueStatement:
+			return x.Token.Line, x.Token.Col
 		default: // a Program, nil, or an unknown node
 			return 0, 0
 		}

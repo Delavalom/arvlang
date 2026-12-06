@@ -78,6 +78,13 @@ func TestEverySyntaxFormIsSearched(t *testing.T) {
 		`match 1 { ok(v) => getenv("A"), err(e) => e };`,
 		`match 1 { ok(v) => v, err(e) => getenv("A") };`,
 		`match scope (supervise: "restart") { await spawn f() with [env("A")] } { ok(v) => v, err(e) => e };`,
+		`while (getenv("A") == "") { 1 };`,
+		`while (false) { getenv("A") };`,
+		`while (true) { if (true) { break }; getenv("A") };`,
+		`for x in [1] { if (x == 1) { continue }; getenv("A") };`,
+		`for x in [1] { if (false) { 1 } else if (getenv("A") == "") { break } };`,
+		`if (false) { 1 } else if (true) { 2 } else { getenv("A") };`,
+		`"${getenv("A") + ", "}";`,
 	} {
 		needs, notes := checked(t, src)
 		if !reflect.DeepEqual(needs, []string{"env=A"}) || notes != nil {

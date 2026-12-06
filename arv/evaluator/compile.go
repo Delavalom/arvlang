@@ -97,6 +97,12 @@ func (cc *compiler) compile(node ast.Node) *code {
 		c.run = cc.compileMatch(node)
 	case *ast.ScopeExpression:
 		c.run = cc.compileScope(node)
+	case *ast.WhileExpression:
+		c.run = cc.compileWhile(node)
+	case *ast.BreakStatement:
+		c.run = func(*Interpreter, *value.Environment) value.Object { return BREAK }
+	case *ast.ContinueStatement:
+		c.run = func(*Interpreter, *value.Environment) value.Object { return CONTINUE }
 	default:
 		// Any other node type (spawn, await) runs the tree-walker's case.
 		return walked(node)
@@ -126,6 +132,8 @@ func (cc *compiler) compileProgram(node *ast.Program) runFunc {
 				return r.Value
 			case *value.Error:
 				return r
+			case *value.LoopJump:
+				return outOfLoop(r)
 			}
 		}
 		return result
@@ -145,7 +153,7 @@ func (cc *compiler) compileBlockRun(node *ast.BlockStatement) runFunc {
 		var result value.Object = NIL
 		for _, s := range stmts {
 			result = in.exec(s, env)
-			if rt := result.Type(); rt == value.RETURN_VALUE_VAL || rt == value.ERROR_VAL {
+			if abrupt(result) { // as evalBlockStatement
 				return result
 			}
 		}

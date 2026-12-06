@@ -18,6 +18,8 @@ func (p *Parser) parseStatement() ast.Statement {
 		return p.parseLetStatement()
 	case token.RETURN:
 		return p.parseReturnStatement()
+	case token.BREAK, token.CONTINUE:
+		return p.parseJump()
 	default:
 		return p.parseExpressionStatement()
 	}
@@ -260,6 +262,14 @@ func (p *Parser) parseIfExpression() ast.Expression {
 	if p.peekTokenIs(token.ELSE) {
 		p.nextToken()
 
+		if p.peekTokenIs(token.IF) {
+			expression.Alternative = p.parseElseIf()
+			if expression.Alternative == nil {
+				return nil
+			}
+			return expression
+		}
+
 		if !p.expectPeek(token.LBRACE) {
 			return nil
 		}
@@ -268,6 +278,28 @@ func (p *Parser) parseIfExpression() ast.Expression {
 	}
 
 	return expression
+}
+
+// parseElseIf parses the if after an else (the current token) as the
+// block it means: else if (c) { ... } is else { if (c) { ... } }. The
+// block and its statement sit at the second if, so the tree, its size and
+// its positions are those of the hand-written form. The block is one
+// nesting level, as a written one is, so a chain of else ifs counts once
+// per link toward MaxNesting.
+func (p *Parser) parseElseIf() *ast.BlockStatement {
+	if !p.enter() {
+		return nil
+	}
+	defer p.leave()
+	p.nextToken()
+	at := p.curToken
+	nested := p.parseIfExpression()
+	if nested == nil {
+		return nil
+	}
+	return &ast.BlockStatement{Token: at, Statements: []ast.Statement{
+		&ast.ExpressionStatement{Token: at, Expression: nested},
+	}}
 }
 
 // parseBlockStatement parses everything between { and }
@@ -315,7 +347,12 @@ func (p *Parser) parseFunctionLiteral() ast.Expression {
 		return nil
 	}
 
+	// A function body starts with no loop around it: break and continue
+	// never leave a function.
+	loops, outer := p.loops, p.outerLoops
+	p.loops, p.outerLoops = 0, outer+loops
 	lit.Body = p.parseBlockStatement()
+	p.loops, p.outerLoops = loops, outer
 
 	return lit
 }

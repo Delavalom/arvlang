@@ -35,6 +35,9 @@ func TestSizeCountsNodes(t *testing.T) {
 		{`{"k": 1}`, 5},                 // program, statement, hash, "k", 1
 		{`fn(x, y) { x }`, 6},           // program, statement, fn, block, statement, x: parameters are names
 		{`await spawn f() with [x]`, 8}, // program, statement, await, spawn, call, f, array, x
+		{`while (a) { b }`, 7},          // program, statement, while, a, block, statement, b
+		{`for x in y { break }`, 6},     // program, statement, for, y, block, break
+		{`while (a) { continue }`, 6},   // program, statement, while, a, block, continue
 	} {
 		prog := parsed(t, tt.src)
 		if got := ast.Size(prog); got != tt.want || prog.Nodes != got {

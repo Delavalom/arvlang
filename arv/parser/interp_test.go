@@ -91,8 +91,10 @@ func TestInterpolationSyntaxErrors(t *testing.T) {
 		{`"a ${x y}"`, "expected } to end ${, got IDENT instead (at 1:8)"},
 		{`"${1 +}"`, "no prefix parse function for EOF found (at 1:7)"},
 		{"\"one\n  ${ (x }\"", "expected next token to be ), got EOF instead (at 2:9)"},
-		// a quote ends the string, so the ${ before it is unterminated
-		{`"${f("x")}"`, "unterminated ${ in string (at 1:2)"},
+		// a string in ${...} may not interpolate (Phase 10)
+		{`"${f("x${y}")}"`, "a string inside ${...} cannot hold ${...}; bind it with let first (at 1:8)"},
+		// a ${ that never closes: the string ends at its first quote
+		{`"${f("x")`, "unterminated ${ in string (at 1:2)"},
 	} {
 		errs := parse(tt.input)
 		if len(errs) == 0 || errs[0] != tt.want {

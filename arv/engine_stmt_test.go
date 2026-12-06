@@ -13,9 +13,9 @@ import (
 // Phase 8.4 differential on whole programs: where engineProgram wraps one
 // random expression (ergo_gen_test.go), sgen writes statements. It makes
 // functions that call earlier ones, closures over locals, let in blocks,
-// return out of loops and ifs, for over arrays, match, hashes, index,
-// .field, scope and an awaited spawn, with the Phase 5E expressions at
-// the leaves. Names can be out of scope and values the wrong type: those
+// return out of loops and ifs, for over arrays, while with break and
+// continue (Phase 10), match, hashes, index, .field, scope and an awaited
+// spawn, with the Phase 5E expressions at the leaves. Names can be out of scope and values the wrong type: those
 // errors must agree too.
 
 type sgen struct {
@@ -23,6 +23,7 @@ type sgen struct {
 	names []string // values in scope
 	fns   []string // one-argument functions in scope
 	fresh int
+	loops int // loop bodies around this point in the current function
 }
 
 func (g *sgen) next() int { return g.e.next() }
@@ -60,7 +61,7 @@ func (g *sgen) expr(depth int) string {
 		return g.e.gen(2, false).write(true)
 	}
 	d := depth - 1
-	switch (c / 7) % 16 {
+	switch (c / 7) % 17 {
 	case 0:
 		return g.pick(g.fns) + "(" + g.expr(d) + ")"
 	case 1:
@@ -76,10 +77,10 @@ func (g *sgen) expr(depth int) string {
 		return "(match " + g.expr(d) + " { ok(v) => " + ok + ", err(e) => [e.kind, e.message, e.pos] })"
 	case 6:
 		arr := g.expr(d)
-		return "(for x in " + arr + " { " + g.with("x", func() string { return g.block(d) }) + " })"
+		return "(for x in " + arr + " { " + g.with("x", func() string { return g.loopBody(d) }) + " })"
 	case 7:
 		arg := g.expr(d)
-		return "fn(z) { " + g.with("z", func() string { return g.block(d) }) + " }(" + arg + ")"
+		return "fn(z) { " + g.with("z", func() string { return g.fnBody(d) }) + " }(" + arg + ")"
 	case 8:
 		return "(if (" + g.expr(d) + ") { " + g.block(d) + " } else { " + g.block(d) + " })"
 	case 9, 10:
@@ -95,6 +96,18 @@ func (g *sgen) expr(depth int) string {
 		return "(if (" + g.expr(d) + ") { return " + g.expr(d) + " } else { " + g.block(d) + " })"
 	case 14:
 		return g.builtinCall(d)
+	case 15: // a counted while in its own function (Phase 10)
+		w := g.name("w")
+		saved := g.loops
+		g.loops = 0
+		body := g.with(w, func() string { return g.loopBody(d) })
+		g.loops = saved
+		return "fn() { let " + w + " = 0; while (" + w + " < 3) { let " + w + " = " + w + " + 1; " + body + " }; " + w + " }()"
+	case 16: // a break or continue in a value position, inside a loop
+		if g.loops > 0 {
+			return "(if (" + g.expr(d) + ") { " + g.pick([]string{"break", "continue"}) + " } else { " + g.block(d) + " })"
+		}
+		fallthrough
 	default:
 		return "scope { " + g.block(d) + " }"
 	}
@@ -134,14 +147,16 @@ func (g *sgen) block(depth int) string {
 	var parts []string
 	n := len(g.names)
 	for i := g.next() % 3; i > 0; i-- {
-		switch g.next() % 4 {
-		case 0:
+		switch k := g.next() % 6; {
+		case k >= 4 && g.loops > 0:
+			parts = append(parts, "if ("+g.expr(depth)+") { "+[]string{"break", "continue"}[k-4]+" };")
+		case k == 0:
 			v := g.name("v")
 			parts = append(parts, "let "+v+" = "+g.expr(depth)+";")
 			g.names = append(g.names, v)
-		case 1:
+		case k == 1:
 			parts = append(parts, "if ("+g.expr(depth)+") { return "+g.expr(depth)+" };")
-		case 2:
+		case k == 2:
 			parts = append(parts, "puts("+g.expr(depth)+");")
 		default:
 			parts = append(parts, g.expr(depth)+";")
@@ -150,6 +165,22 @@ func (g *sgen) block(depth int) string {
 	parts = append(parts, g.expr(depth))
 	g.names = g.names[:n]
 	return strings.Join(parts, " ")
+}
+
+// loopBody is a block inside a for or while body: break and continue may
+// stand in it.
+func (g *sgen) loopBody(depth int) string {
+	g.loops++
+	defer func() { g.loops-- }()
+	return g.block(depth)
+}
+
+// fnBody is a block that starts a function: no loop is around it.
+func (g *sgen) fnBody(depth int) string {
+	saved := g.loops
+	g.loops = 0
+	defer func() { g.loops = saved }()
+	return g.block(depth)
 }
 
 // sPrelude adds functions to ePrelude's values: rec recurses (bounded),

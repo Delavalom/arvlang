@@ -48,6 +48,8 @@ var compiledNodes = []struct{ src, part string }{
 	{`a[0]`, "expr"}, {`r.up`, "expr"}, {`{"a": 1}`, "expr"}, {`"n=${1}"`, "expr"},
 	{`for x in [1] { x }`, "expr"}, {`match 1 { ok(v) => v, err(e) => e }`, "expr"},
 	{`scope { 1 }`, "expr"},
+	{`while (false) { 1 }`, "expr"}, {`for x in [1] { break }`, "stmt"},
+	{`if (a) { 1 } else if (b) { 2 }`, "expr"},
 }
 
 // walkedNodes stay on the tree-walker's case: they run once per task or
@@ -77,6 +79,7 @@ var compiledPrograms = []string{
 	`let g = fn(n) { for x in [1, n] { x >= 2 } }; g(3)`,
 	`match scope { let v = 1; v + 1 } { ok(v) => v, err(e) => e }`,
 	`let s = "s"; 1; true; s`,
+	`let i = 0; while (i < 4) { let i = i + 1; if (i == 2) { continue } else if (i == 3) { break } }; for x in [1, 2] { if (x == 2) { break }; x }`,
 }
 
 // TestNodesAreCompiled looks only at the node it compiles: compiled code

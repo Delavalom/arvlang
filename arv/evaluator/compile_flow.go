@@ -15,6 +15,14 @@ func (cc *compiler) compileFor(node *ast.ForExpression) runFunc {
 	}
 }
 
+// compileWhile is evalWhile: the loop itself is whileLoop, shared.
+func (cc *compiler) compileWhile(node *ast.WhileExpression) runFunc {
+	cond, body := cc.compile(node.Condition), cc.compile(node.Body)
+	return func(in *Interpreter, env *value.Environment) value.Object {
+		return in.whileLoop(func() value.Object { return in.exec(cond, env) }, func() value.Object { return in.exec(body, env) })
+	}
+}
+
 // compileMatch is evalMatch: the choice of arm is matchArm, shared.
 func (cc *compiler) compileMatch(node *ast.MatchExpression) runFunc {
 	subject, ok, err := cc.compile(node.Subject), cc.compile(node.Ok), cc.compile(node.Err)

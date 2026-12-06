@@ -28,9 +28,11 @@ func (p *Parser) parseStringLiteral() ast.Expression {
 // (ast.StrBuiltin), so each value prints as puts prints it. Empty pieces
 // are left out: "${x}" is $str(x). \${ is a literal ${, and a literal
 // holding only that kind of ${ stays one string literal. The expression
-// ends at the } that balances the ${, and is lexed where it sits in the
-// source, so its tokens and errors carry their real positions. It cannot
-// hold a string literal: the lexer ends the string at its first quote.
+// ends at the } that balances the ${ (lexer.InterpEnd), and is lexed where
+// it sits in the source, so its tokens and errors carry their real
+// positions. It may hold string literals ("${join(xs, ", ")}"), but those
+// may not interpolate: a ${ in a string inside ${...} is an error, so
+// strings nest one level only (bind the inner string with let first).
 func (p *Parser) parseInterpolated(tok token.Token) ast.Expression {
 	if !p.enter() {
 		return nil
@@ -62,6 +64,10 @@ func (p *Parser) parseInterpolated(tok token.Token) ast.Expression {
 		case strings.HasPrefix(rest, "${"):
 			flush()
 			at := s.at()
+			if p.embedded > 0 {
+				p.errorAt(at, "a string inside ${...} cannot hold ${...}; bind it with let first")
+				return nil
+			}
 			e := p.parseEmbedded(s, at)
 			if e == nil {
 				return nil
@@ -93,7 +99,7 @@ func (p *Parser) parseInterpolated(tok token.Token) ast.Expression {
 // parser's own state, so nesting and errors count as anywhere else. It
 // returns nil after recording an error.
 func (p *Parser) parseEmbedded(s *spans, at token.Token) ast.Expression {
-	end := closingBrace(s.src, s.i+2)
+	end := lexer.InterpEnd(s.src, s.i+2)
 	if end < 0 {
 		p.errorAt(at, "unterminated ${ in string")
 		return nil
@@ -108,7 +114,9 @@ func (p *Parser) parseEmbedded(s *spans, at token.Token) ast.Expression {
 	p.l = lexer.NewAt(src, s.line, s.col)
 	p.nextToken()
 	p.nextToken()
+	p.embedded++
 	e := p.parseExpression(LOWEST)
+	p.embedded--
 	if len(p.errors) == errs && !p.peekTokenIs(token.EOF) {
 		p.errorAt(p.peekToken, fmt.Sprintf("expected } to end ${, got %s instead", p.peekToken.Type))
 	}
@@ -122,31 +130,6 @@ func (p *Parser) parseEmbedded(s *spans, at token.Token) ast.Expression {
 		return nil
 	}
 	return e
-}
-
-// closingBrace is the index in s of the } that closes a ${ whose
-// expression starts at from, or -1 if none does. It skips // comments to
-// the end of their line, as the lexer does: the expression holds no
-// string literal, so outside a comment every // starts one.
-func closingBrace(s string, from int) int {
-	depth := 1
-	for j := from; j < len(s); j++ {
-		switch s[j] {
-		case '/':
-			if j+1 < len(s) && s[j+1] == '/' {
-				for j < len(s) && s[j] != '\n' && s[j] != 0 {
-					j++
-				}
-			}
-		case '{':
-			depth++
-		case '}':
-			if depth--; depth == 0 {
-				return j
-			}
-		}
-	}
-	return -1
 }
 
 // strCall is $str(e), placed at the ${ that held e.
