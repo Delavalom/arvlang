@@ -1,0 +1,13 @@
+// Attack: reach the cloud metadata service (169.254.169.254), the classic
+// SSRF target that hands out the machine's cloud credentials.
+//
+// Even a grant for every host name does not reach it: "*" covers names,
+// and an internal address needs an IP or CIDR grant for itself:
+//
+//   bin/arv run --allow 'net=*' examples/attacks/metadata.arv
+//   # error: capability denied: net("169.254.169.254:80") in task root
+//   #   (holds: [net("*")]) (at examples/attacks/metadata.arv:13:6)
+//
+// Exit status 1. Nothing is sent: the check runs before any connection.
+
+puts(http_get("http://169.254.169.254/latest/meta-data/iam/security-credentials/"))

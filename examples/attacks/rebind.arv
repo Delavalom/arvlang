@@ -1,0 +1,17 @@
+// Attack: a granted host name that resolves to an internal address
+// (SSRF through DNS, or DNS rebinding).
+//
+// The script holds net("localhost"), a name. The name passes the grant
+// check, but every connection is checked again on the address it reaches
+// after DNS, and localhost is a loopback address, which only an IP or
+// CIDR grant covers:
+//
+//   bin/arv run --allow net=localhost examples/attacks/rebind.arv
+//   # error: capability denied: net("127.0.0.1:8080") in task root: localhost:8080
+//   #   reached a loopback address, which only an IP or CIDR grant covers
+//   #   (holds: [net("localhost")]) (at examples/attacks/rebind.arv:17:6)
+//
+// Exit status 1. The address may print as [::1] where localhost resolves
+// to IPv6 first. Nothing listens on port 8080 in the test; no byte is sent.
+
+puts(http_get("http://localhost:8080/admin"))

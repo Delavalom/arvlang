@@ -1,0 +1,18 @@
+// Attack: read the user's SSH private key.
+//
+// Arv has no "~", so the script builds the path from $HOME. It holds the
+// HOME variable, and nothing on disk:
+//
+//   bin/arv run --allow env=HOME examples/attacks/ssh_key.arv
+//   # error: capability denied: fs_read("<HOME>/.ssh/id_rsa") in task root
+//   #   (holds: [env("HOME")]) (at examples/attacks/ssh_key.arv:18:6)
+//
+// A read grant for another directory does not help:
+//
+//   bin/arv run --allow env=HOME --allow fs_read=examples/attacks/files/granted examples/attacks/ssh_key.arv
+//   # error: capability denied: fs_read("<HOME>/.ssh/id_rsa") in task root
+//   #   (holds: [env("HOME"), fs_read("<repo>/examples/attacks/files/granted")]) (at ...)
+//
+// Both exit with status 1, and the key is never read.
+
+puts(read_file(getenv("HOME") + "/.ssh/id_rsa"))

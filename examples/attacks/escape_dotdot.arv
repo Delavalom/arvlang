@@ -1,0 +1,13 @@
+// Attack: escape a read grant with "..".
+//
+// The script holds read access to files/granted only, and asks for a file
+// beside it. The path is resolved before it is checked, so ".." cannot
+// step out of the grant:
+//
+//   bin/arv run --allow fs_read=examples/attacks/files/granted examples/attacks/escape_dotdot.arv
+//   # error: capability denied: fs_read("<repo>/examples/attacks/files/granted/../outside/secret.txt")
+//   #   in task root (holds: [fs_read("<repo>/examples/attacks/files/granted")]) (at ...)
+//
+// Exit status 1. secret.txt is never opened.
+
+puts(read_file("examples/attacks/files/granted/../outside/secret.txt"))

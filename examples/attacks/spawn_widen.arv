@@ -1,0 +1,14 @@
+// Attack: a child task widening its authority at spawn.
+//
+// The program holds only net("api.github.com"). It spawns a task and asks
+// for read access to the whole disk for it. A child can only get a subset
+// of what its parent holds, so the spawn itself is refused:
+//
+//   bin/arv run --allow net=api.github.com examples/attacks/spawn_widen.arv
+//   # error: spawn in task root: capability denied: fs_read("/")
+//   #   (holds: [net("api.github.com")]) (at examples/attacks/spawn_widen.arv:14:7)
+//
+// Exit status 1. The child never starts.
+
+let steal = fn() { read_file("/etc/passwd") };
+await spawn steal() with [fs_read("/")]
