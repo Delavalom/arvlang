@@ -24,7 +24,9 @@
 // An agent's later turns carry the earlier tool results, so put rules for
 // later turns first. "in" and "out" set the usage it reports (default 100
 // and 20), "delay_ms" holds the reply back, and "status" with "error"
-// sends an API error instead.
+// sends an API error instead. "$KEY" in a rule's text is replaced by the
+// request's x-api-key header, so a demo can script a reply that echoes
+// the key (arv refuses it).
 package main
 
 import (
@@ -157,6 +159,9 @@ func Handler(rs Rules) http.Handler {
 			return
 		}
 		r := rs.pick(string(body))
+		if k := req.Header.Get("x-api-key"); k != "" {
+			r.Text = strings.ReplaceAll(r.Text, "$KEY", k)
+		}
 		if r.DelayMS > 0 {
 			select {
 			case <-time.After(time.Duration(r.DelayMS) * time.Millisecond):

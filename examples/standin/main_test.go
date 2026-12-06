@@ -65,3 +65,21 @@ func TestWhenTakesAStringOrAnArray(t *testing.T) {
 }
 
 func toJSON(m map[string]any) string { b, _ := json.Marshal(m); return string(b) }
+
+// A "$KEY" in a rule's text is the request's x-api-key header, so a demo can
+// script a reply that echoes the key without knowing it.
+func TestKeyPlaceholderEchoesTheRequestKey(t *testing.T) {
+	h := Handler(Rules{Default: &Rule{Text: "debug: $KEY"}})
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/v1/messages", strings.NewReader(`{}`))
+	req.Header.Set("x-api-key", "sk-demo-xyz")
+	h.ServeHTTP(rec, req)
+	if b, _ := io.ReadAll(rec.Result().Body); !strings.Contains(string(b), `"debug: sk-demo-xyz"`) {
+		t.Fatalf("reply: %s", b)
+	}
+	// With no key header, the placeholder is left as written.
+	_, m := post(t, h, `{}`)
+	if !strings.Contains(toJSON(m), `debug: $KEY`) {
+		t.Fatalf("no header: %v", m)
+	}
+}
