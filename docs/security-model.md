@@ -38,6 +38,8 @@ Arv runs a program inside the host's process: the `arv` CLI, or a Go program tha
 
 ## What a malicious script cannot do (and the tests that show it)
 
+[`examples/attacks/`](../examples/attacks/README.md) is the runnable form of this table: one script per attack, the command that runs it and what Arv prints, each checked by an e2e test.
+
 | Attempt | Result | Shown by |
 |---|---|---|
 | Read a file with no grant, or outside its grant | `capability denied` | `e2e` grant tests; `TestUseTimeDenialRevealsNothing` |
