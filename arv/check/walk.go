@@ -56,7 +56,8 @@ func children(n ast.Node, add func(ast.Node)) error {
 		add(n.Value)
 	case *ast.ReturnStatement:
 		add(n.ReturnValue)
-	case *ast.Identifier, *ast.IntegerLiteral, *ast.StringLiteral, *ast.Boolean:
+	case *ast.Identifier, *ast.IntegerLiteral, *ast.StringLiteral, *ast.Boolean,
+		*ast.BreakStatement, *ast.ContinueStatement:
 	case *ast.PrefixExpression:
 		add(n.Right)
 	case *ast.InfixExpression:
@@ -97,6 +98,9 @@ func children(n ast.Node, add func(ast.Node)) error {
 		add(n.Task)
 	case *ast.ForExpression:
 		add(n.Iterable)
+		add(n.Body)
+	case *ast.WhileExpression:
+		add(n.Condition)
 		add(n.Body)
 	case *ast.MatchExpression:
 		add(n.Subject)
