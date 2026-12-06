@@ -153,8 +153,15 @@ func warn(stderr io.Writer, h runtime.Header, src, file string) {
 	if h.ScriptSHA256 != arv.ScriptSHA256(src) {
 		fmt.Fprintf(stderr, "warning: %s has changed since the log was recorded\n", file)
 	}
-	if cwd, err := os.Getwd(); err == nil && h.Cwd != "" && cwd != h.Cwd {
+	cwd, err := os.Getwd()
+	if err != nil {
+		return
+	}
+	switch {
+	case h.Cwd != "" && cwd != h.Cwd: // version 3: the header names the directory
 		fmt.Fprintf(stderr, "warning: the log was recorded in %s; relative paths resolve against %s\n", h.Cwd, cwd)
+	case h.CwdSHA256 != "" && runtime.CwdSHA256(runtime.LogCwd(cwd)) != h.CwdSHA256: // version 4: its hash
+		fmt.Fprintf(stderr, "warning: the log was recorded in another directory; relative paths resolve against %s\n", cwd)
 	}
 }
 

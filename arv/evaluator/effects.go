@@ -178,10 +178,14 @@ func capabilityConstructor(kind runtime.Kind) value.BuiltinFunction {
 		if err := runtime.CheckScopeLen(kind, scope); err != nil {
 			return newError("%s", err) // before absPath copies it
 		}
+		rel := ""
 		if (kind == runtime.FSRead || kind == runtime.FSWrite) && scope != "" {
 			abs, err := absPath(scope)
 			if err != nil {
 				return newError("%s: %s", kind, err)
+			}
+			if abs != scope {
+				rel = scope
 			}
 			scope = abs
 		}
@@ -189,7 +193,7 @@ func capabilityConstructor(kind runtime.Kind) value.BuiltinFunction {
 		if err != nil {
 			return newError("%s", err)
 		}
-		return &value.Capability{Cap: c}
+		return &value.Capability{Cap: c, Rel: rel}
 	}
 }
 

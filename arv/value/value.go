@@ -335,8 +335,14 @@ func (s *String) HashKey() HashKey {
 // Capability is an Arv value naming one grant, e.g. net("api.github.com").
 // Holding the value grants nothing; spawn ... with [...] hands authority the
 // parent already holds to a child, and effects check the task's set.
+//
+// Rel is an fs scope as the program wrote it, when it was relative (Cap
+// holds it made absolute against the working directory), else "". A
+// portable effect log names the capability by it in a spawn's request,
+// so the request is the same from any directory (runtime.LogVersion).
 type Capability struct {
 	Cap runtime.Capability
+	Rel string
 }
 
 func (c *Capability) Type() ObjectType { return CAPABILITY_VAL }

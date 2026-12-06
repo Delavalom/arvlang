@@ -44,7 +44,7 @@ func TestLogRoundTrip(t *testing.T) {
 	if got := l.tasks["root"]; len(got) != 3 || got[1].Kind != "getenv" || string(got[1].Req) != `["b"]` || got[1].Charged != 1 || len(got[2].Out) != 1 {
 		t.Errorf("root's records = %+v", got)
 	}
-	if !strings.HasPrefix(string(data), `{"v":3,"header":{"script_sha256":"abc","grants":[{"kind":"net","scope":"127.0.0.1"}]`) {
+	if !strings.HasPrefix(string(data), `{"v":4,"header":{"script_sha256":"abc","grants":[{"kind":"net","scope":"127.0.0.1"}]`) {
 		t.Errorf("first line = %.120s", data)
 	}
 }
@@ -100,7 +100,7 @@ func TestReadLogChecksStructure(t *testing.T) {
 		{"seq repeat", []*LogRecord{head, {Task: "root", Seq: 1, Kind: "sleep"}, {Task: "root", Seq: 1, Kind: "sleep"}}, "record 1 where 2"},
 		{"no kind", []*LogRecord{head, {Task: "root", Seq: 1}}, "task and a kind"},
 		{"second header", []*LogRecord{head, head}, "header"},
-		{"wrong version", []*LogRecord{{V: LogVersion + 1, Header: &Header{}}}, "version 3 header"},
+		{"wrong version", []*LogRecord{{V: LogVersion + 1, Header: &Header{}}}, "version 4 header"},
 		{"record first", []*LogRecord{{Task: "root", Seq: 1, Kind: "x"}}, "header first"},
 		{"bad check", []*LogRecord{head, {Task: "root", Seq: 1, Kind: "sleep", Check: 3}}, "check record"},
 		{"output twice", []*LogRecord{head, {Task: "root", Seq: 1, Kind: "puts", Out: []uint64{0}}, {Task: "root/0", Seq: 1, Kind: "puts", Out: []uint64{0}}}, "printed twice"},
@@ -112,8 +112,8 @@ func TestReadLogChecksStructure(t *testing.T) {
 		{"by on an effect", []*LogRecord{head, {Task: "root", Seq: 1, Kind: "sleep", By: "root:1"}}, "only a cancellation"},
 		{"by on a check", []*LogRecord{head, {Task: "root", Seq: 1, Kind: CheckExceeded, Check: 1, By: "root:1"}}, "only a cancellation"},
 		// Review round 3: a header or end line holds nothing else.
-		{"header with a kind", []*LogRecord{{V: LogVersion, Header: &Header{}, Kind: "x", Seq: 5}}, "version 3 header"},
-		{"header with a time", []*LogRecord{{V: LogVersion, Header: &Header{}, At: 3}}, "version 3 header"},
+		{"header with a kind", []*LogRecord{{V: LogVersion, Header: &Header{}, Kind: "x", Seq: 5}}, "version 4 header"},
+		{"header with a time", []*LogRecord{{V: LogVersion, Header: &Header{}, At: 3}}, "version 4 header"},
 		{"end with a seq", []*LogRecord{head, {Seq: 1, End: &End{Result: []byte(`[1]`)}}}, "only the run's result"},
 		{"end with a result field", []*LogRecord{head, {Res: []byte(`1`), End: &End{Result: []byte(`[1]`)}}}, "only the run's result"},
 		{"end with output", []*LogRecord{head, {Out: []uint64{0}, End: &End{Result: []byte(`[1]`)}}}, "only the run's result"},
@@ -172,8 +172,8 @@ func TestReadLogRefusesBytesAfterTheEnd(t *testing.T) {
 // log of such a run has none, so this build would diverge at its first
 // model call: version 2 is refused the same way.
 func TestReadLogRefusesAnEarlierVersion(t *testing.T) {
-	if LogVersion != 3 {
-		t.Fatalf("LogVersion = %d, want 3", LogVersion)
+	if LogVersion != 4 || MinLogVersion != 3 {
+		t.Fatalf("LogVersion = %d, MinLogVersion = %d, want 4 and 3", LogVersion, MinLogVersion)
 	}
 	for _, v := range []int{1, 2} {
 		var buf bytes.Buffer

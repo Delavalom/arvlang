@@ -21,7 +21,7 @@ const (
 	bindingSize      = 48  // one name bound in an environment
 	functionSize     = 128 // a closure
 	handleSize       = 160 // a task handle and its channel
-	capabilitySize   = 32  // a capability value: its kind and scope headers
+	capabilitySize   = 48  // a capability value: its kind, scope and Rel headers
 	horizonEntrySize = 8   // one spawn time in a task's horizon (runtime.Task.Horizon)
 	codeNodeSize     = 64  // one node of a program, as code (chargeCode)
 )
