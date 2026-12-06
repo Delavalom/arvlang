@@ -24,6 +24,7 @@ const (
 	BOOLEAN_VAL      = "BOOLEAN"
 	NIL_VAL          = "NIL"
 	RETURN_VALUE_VAL = "RETURN_VALUE"
+	LOOP_JUMP_VAL    = "LOOP_JUMP"
 	ERROR_VAL        = "ERROR"
 	FUNCTION_VAL     = "FUNCTION"
 	STRING_VAL       = "STRING"
@@ -64,6 +65,22 @@ type ReturnValue struct {
 
 func (rv *ReturnValue) Type() ObjectType { return RETURN_VALUE_VAL }
 func (rv *ReturnValue) Inspect() string  { return rv.Value.Inspect() }
+
+// LoopJump is a break (Break true) or a continue on its way out to the
+// innermost loop, as a ReturnValue is on its way out to the function. The
+// parser allows one only inside a loop body of the same function, so no
+// function call and no program ever ends with one.
+type LoopJump struct {
+	Break bool
+}
+
+func (j *LoopJump) Type() ObjectType { return LOOP_JUMP_VAL }
+func (j *LoopJump) Inspect() string {
+	if j.Break {
+		return "break"
+	}
+	return "continue"
+}
 
 // Error is an Arv error value. Pos is "line:col" of the innermost node it
 // arose in or passed through ("" if none), and Task the ID of the task it

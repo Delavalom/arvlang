@@ -14,6 +14,10 @@ var (
 	NIL   = &value.Nil{}
 	TRUE  = &value.Boolean{Value: true}
 	FALSE = &value.Boolean{Value: false}
+
+	// BREAK and CONTINUE are the only loop jumps: loops compare by identity.
+	BREAK    = &value.LoopJump{Break: true}
+	CONTINUE = &value.LoopJump{Break: false}
 )
 
 // Interpreter evaluates Arv code on behalf of exactly one runtime.Task.
@@ -223,6 +227,12 @@ func (in *Interpreter) evalNode(node ast.Node, env *value.Environment) value.Obj
 			return val
 		}
 		return &value.ReturnValue{Value: val}
+	case *ast.BreakStatement:
+		return BREAK
+	case *ast.ContinueStatement:
+		return CONTINUE
+	case *ast.WhileExpression:
+		return in.evalWhile(node, env)
 	case *ast.PrefixExpression:
 		right := in.Eval(node.Right, env)
 		if abrupt(right) {
@@ -350,7 +360,7 @@ func (in *Interpreter) applyFunction(fn value.Object, args []value.Object) value
 		} else {
 			evaluated = in.Eval(fn.Body, extendedEnv)
 		}
-		return unwrapReturnValue(evaluated)
+		return outOfLoop(unwrapReturnValue(evaluated))
 	case *value.Builtin:
 		// Builtins are where effects happen, and the context and the steps
 		// budget are otherwise checked only every few hundred nodes: stop
@@ -395,19 +405,40 @@ func extendFunctionEnv(fn *value.Function, args []value.Object) *value.Environme
 }
 
 // abrupt reports whether obj ends the evaluation of whatever holds it: an
-// error, or a return on its way out of a function. A return is a
-// statement, so it reaches a value position (a let's value, an argument,
-// an operand, an element, a key, an index, a scope option, an iterable,
-// an awaited task) only inside a block expression. Every value position
-// checks abrupt where it once checked isError, so the return leaves the
-// function from there, as an error does, and nothing to its right runs
-// (roadmap A1).
+// error, a return on its way out of a function, or a break or continue on
+// its way out to a loop. A return, break or continue is a statement, so it
+// reaches a value position (a let's value, an argument, an operand, an
+// element, a key, an index, a scope option, an iterable, an awaited task)
+// only inside a block expression. Every value position checks abrupt where
+// it once checked isError, so the return leaves the function from there,
+// and the break or continue its loop's body, as an error does, and nothing
+// to its right runs (roadmap A1, Phase 10).
 func abrupt(obj value.Object) bool {
 	switch obj.(type) {
-	case *value.Error, *value.ReturnValue:
+	case *value.Error, *value.ReturnValue, *value.LoopJump:
 		return true
 	}
 	return false
+}
+
+// leaving reports whether obj is a return, break or continue: it leaves
+// what holds it, and is never a value (match does not match it).
+func leaving(obj value.Object) bool {
+	switch obj.(type) {
+	case *value.ReturnValue, *value.LoopJump:
+		return true
+	}
+	return false
+}
+
+// outOfLoop is obj, or an error if it is a break or continue that reached
+// a function's end or the program's. The parser allows neither outside a
+// loop body of its own function, so only a tree built by hand gets here.
+func outOfLoop(obj value.Object) value.Object {
+	if j, ok := obj.(*value.LoopJump); ok {
+		return newError("%s outside a loop", j.Inspect())
+	}
+	return obj
 }
 
 func unwrapReturnValue(obj value.Object) value.Object {
