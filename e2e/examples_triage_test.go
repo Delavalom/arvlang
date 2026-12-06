@@ -150,13 +150,23 @@ func TestExamplesTriageShippedLog(t *testing.T) {
 	triageReplay(t, root, log, string(want))
 }
 
+// movedWarning starts the line a replay prints when the log was recorded
+// in another directory.
+const movedWarning = "warning: the log was recorded in another directory; "
+
 // triageReplay replays log in dir: exit 0, stdout want, and on stderr
-// only the grants line a replay prints.
+// only the grants line a replay prints. A log recorded in another
+// directory (the shipped one, in any clone but the recorder's) also
+// prints that warning first.
 func triageReplay(t *testing.T, dir, log, want string) {
 	t.Helper()
 	r := run(t, spec{dir: dir, args: []string{"run", "--replay", log, "examples/triage/triage.arv"}})
-	if r.code != 0 || r.stdout != want || !strings.HasPrefix(r.stderr, "replay: grants: ") ||
-		strings.Count(r.stderr, "\n") != 1 || strings.Contains(r.stderr, e2eKey) {
+	stderr := r.stderr
+	if strings.HasPrefix(stderr, movedWarning) {
+		stderr = stderr[strings.Index(stderr, "\n")+1:]
+	}
+	if r.code != 0 || r.stdout != want || !strings.HasPrefix(stderr, "replay: grants: ") ||
+		strings.Count(stderr, "\n") != 1 || strings.Contains(r.stderr, e2eKey) {
 		t.Fatalf("replay of %s\n%s", log, r)
 	}
 }
