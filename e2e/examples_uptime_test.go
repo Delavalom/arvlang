@@ -164,18 +164,14 @@ func TestExamplesUptimeCodeLines(t *testing.T) {
 	}
 }
 
-// The shipped log replays offline with no farm. Until lane L4 makes a
-// log's cwd relative, it replays only in /tmp/arv-record/uptime
-// (record.sh), so this test skips.
+// The shipped log replays offline with no farm, from this checkout.
 func TestExamplesUptimeShippedLog(t *testing.T) {
 	t.Parallel()
 	log, err := filepath.Abs(filepath.Join("..", "examples", "uptime", "run.jsonl"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cwd := shippedLog(t, log); filepath.IsAbs(cwd) {
-		t.Skipf("the log's cwd %q is absolute: it replays only there (record.sh)", cwd)
-	}
+	shippedLog(t, log)
 	rep := run(t, spec{dir: uptimeDir(t, ""), args: []string{"run", "--replay", log, uptimeScript(t, "uptime.arv")}})
 	if rep.code != 1 || rep.stdout != `{"down":2,"total":20}`+"\n" {
 		t.Fatalf("replay of the shipped log\n%s", rep)

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -20,8 +19,6 @@ func TestRunbookShippedAudit(t *testing.T) {
 }
 
 // The shipped log replays: same lines, nothing asked, nothing applied.
-// It is skipped while the log's header holds an absolute cwd (record.sh
-// records it again once logs are portable).
 func TestRunbookShippedLogReplays(t *testing.T) {
 	raw, err := os.ReadFile("audit.jsonl")
 	if err != nil {
@@ -32,8 +29,8 @@ func TestRunbookShippedLogReplays(t *testing.T) {
 	if err := json.Unmarshal(first, &r); err != nil || r.Header == nil {
 		t.Fatalf("no header: %v", err)
 	}
-	if filepath.IsAbs(r.Header.Cwd) {
-		t.Skipf("audit.jsonl was recorded with an absolute cwd (%s)", r.Header.Cwd)
+	if r.Header.Cwd != "" {
+		t.Fatalf("audit.jsonl holds the directory %s: record it again (record.sh)", r.Header.Cwd)
 	}
 	code, out, errOut := runIn(config{replay: "audit.jsonl"}, "")
 	if code != 0 || !strings.Contains(out, "stopped: ops said no to prod") || errOut != "" {

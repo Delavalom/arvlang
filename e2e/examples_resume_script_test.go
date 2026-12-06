@@ -65,15 +65,18 @@ func TestExamplesResumeRunScript(t *testing.T) {
 
 // logHeader is the part of a log's first line these tests look at.
 type logHeader struct {
+	V      int `json:"v"`
 	Header struct {
-		Cwd string `json:"cwd"`
+		Cwd       string `json:"cwd"`
+		CwdSHA256 string `json:"cwd_sha256"`
 	} `json:"header"`
 }
 
 // shippedLog checks that a demo's shipped log names no path of the
-// machine that recorded it and holds no key, and returns its header's
-// cwd.
-func shippedLog(t *testing.T, path string) string {
+// machine that recorded it, holds no key, and is portable: a version 4
+// header with the directory's hash and no cwd, so it replays from any
+// clone.
+func shippedLog(t *testing.T, path string) {
 	t.Helper()
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -86,24 +89,19 @@ func shippedLog(t *testing.T, path string) string {
 	}
 	first, _, _ := bytes.Cut(b, []byte("\n"))
 	var h logHeader
-	if err := json.Unmarshal(first, &h); err != nil || h.Header.Cwd == "" {
-		t.Fatalf("%s: header %s: %v", path, first, err)
+	if err := json.Unmarshal(first, &h); err != nil || h.V < 4 || h.Header.Cwd != "" || h.Header.CwdSHA256 == "" {
+		t.Fatalf("%s is not a portable log (record it again with record.sh): header %s: %v", path, first, err)
 	}
-	return h.Header.Cwd
 }
 
-// The shipped log replays offline with no key. A log stores an absolute
-// cwd until lane L4 makes it relative; until then it replays only in
-// /tmp/arv-record (record.sh), so this test skips.
+// The shipped log replays offline with no key, from this checkout.
 func TestExamplesResumeShippedLog(t *testing.T) {
 	t.Parallel()
 	log, err := filepath.Abs(filepath.Join("..", "examples", "resume", "run.jsonl"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cwd := shippedLog(t, log); filepath.IsAbs(cwd) {
-		t.Skipf("the log's cwd %q is absolute: it replays only there (record.sh)", cwd)
-	}
+	shippedLog(t, log)
 	stage := resumeStage(t)
 	rep := run(t, spec{dir: stage, args: []string{"run", "--replay", log, resumeScript}})
 	if rep.code != 0 || !strings.HasPrefix(rep.stdout, "The longest outage was orders-db") {

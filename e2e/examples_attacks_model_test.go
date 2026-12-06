@@ -97,17 +97,16 @@ func TestExamplesAttacksModel(t *testing.T) {
 	}
 }
 
-// TestExamplesAttacksShippedLogs replays the logs in examples/attacks as
-// their headers say. A log stores the absolute directory it was recorded
-// in until logs store a relative one, so it is skipped then.
+// TestExamplesAttacksShippedLogs replays the logs in examples/attacks from
+// this checkout. They are portable logs: no directory in the header.
 func TestExamplesAttacksShippedLogs(t *testing.T) {
 	t.Parallel()
 	for _, d := range attackModelDemos {
 		t.Run(d.name, func(t *testing.T) {
 			t.Parallel()
 			log := filepath.Join(attackRoot(t), "examples/attacks", d.name+".jsonl")
-			if cwd := attackLogCwd(t, log); filepath.IsAbs(cwd) {
-				t.Skipf("the log was recorded in the absolute directory %s", cwd)
+			if cwd := attackLogCwd(t, log); cwd != "" {
+				t.Fatalf("%s holds the directory %s: record it again (record.sh)", log, cwd)
 			}
 			rep := run(t, attack(t, spec{args: []string{"run", "--replay", "examples/attacks/" + d.name + ".jsonl", "examples/attacks/" + d.name + ".arv"}}))
 			if rep.code != d.code || rep.stdout != d.stdout || (d.errHas != "" && !strings.Contains(rep.stderr, d.errHas)) {

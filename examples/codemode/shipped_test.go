@@ -11,10 +11,9 @@ import (
 	"github.com/delavalom/arvlang/arv/runtime"
 )
 
-// skipIfAbsolute skips a test of a shipped log while its header's cwd is
-// an absolute path: such a log is tied to the directory it was recorded
-// in (record.sh records it again; see the lane note).
-func skipIfAbsolute(t *testing.T, log string) {
+// requirePortable fails a test of a shipped log whose header names the
+// directory it was recorded in: a portable log replays from any clone.
+func requirePortable(t *testing.T, log string) {
 	t.Helper()
 	raw, err := os.ReadFile(log)
 	if err != nil {
@@ -25,8 +24,8 @@ func skipIfAbsolute(t *testing.T, log string) {
 	if err := json.Unmarshal(first, &r); err != nil || r.Header == nil {
 		t.Fatalf("%s: no header: %v", log, err)
 	}
-	if filepath.IsAbs(r.Header.Cwd) {
-		t.Skipf("%s was recorded with an absolute cwd (%s); replay it once logs are portable", log, r.Header.Cwd)
+	if r.Header.Cwd != "" {
+		t.Fatalf("%s holds the directory %s: record it again (record.sh)", log, r.Header.Cwd)
 	}
 }
 
@@ -37,7 +36,7 @@ func TestCodemodeShippedLogs(t *testing.T) {
 		"injected": "refunded orders: 2\n",
 	} {
 		log := filepath.Join("runs", name+".jsonl")
-		skipIfAbsolute(t, log)
+		requirePortable(t, log)
 		var out, errOut bytes.Buffer
 		if code := run(config{replay: log}, nil, &out, &errOut); code != 0 || !strings.Contains(section(out.String()), want) {
 			t.Fatalf("%s: exit %d\n%s%s", name, code, out.String(), errOut.String())
