@@ -156,3 +156,39 @@ func TestRangeIsChargedBeforeItIsBuilt(t *testing.T) {
 		t.Errorf("a refused range allocated %d bytes", used)
 	}
 }
+
+// Stability past Go's small-slice insertion sort (12 elements): 200
+// strings of four values keep their order within each value.
+func TestSortIsStableOnLongArrays(t *testing.T) {
+	in := make([]value.Object, 200)
+	for i := range in {
+		in[i] = &value.String{Value: string(rune('d' - i*7%4))}
+	}
+	got := sortBuiltin(nil, func(int64) error { return nil }, &value.Array{Elements: in}).(*value.Array).Elements
+	pos := map[value.Object]int{}
+	for i, el := range in {
+		pos[el] = i
+	}
+	for i := 1; i < len(got); i++ {
+		a, b := got[i-1].(*value.String), got[i].(*value.String)
+		if a.Value > b.Value || a.Value == b.Value && pos[a] > pos[b] {
+			t.Fatalf("at %d: %q (was %d) before %q (was %d)", i, a.Value, pos[a], b.Value, pos[b])
+		}
+	}
+}
+
+// The cap is exact: maxRange integers are charged (and refused here by a
+// 1-byte limit), one more is refused by the cap before any charge.
+func TestRangeCapIsExact(t *testing.T) {
+	for _, tc := range []struct{ src, kind string }{
+		{`range(16777216)`, runtime.KindBudget},
+		{`range(5, 16777221)`, runtime.KindBudget},
+		{`range(16777217)`, runtime.KindRuntime},
+		{`range(-1, 16777216)`, runtime.KindRuntime},
+	} {
+		got := runCapsIn(t, 1, runtime.NewCapSet(), tc.src)
+		if e, ok := got.(*value.Error); !ok || e.ErrKind() != tc.kind {
+			t.Errorf("%s: got %.80s, want a %s error", tc.src, got.Inspect(), tc.kind)
+		}
+	}
+}
