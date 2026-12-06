@@ -1,0 +1,11 @@
+{"v":3,"header":{"script_sha256":"52a3719a1c3e339e52a36d8a1da0152744f32a0a33024b74bd98288d6ad74a3d","grants":[{"kind":"k8s","scope":"staging"},{"kind":"k8s","scope":"prod"},{"kind":"approver","scope":"ops"}],"limits":{"timeout_ms":3600000},"cwd":"/tmp/arv-runbook","started":"2026-12-06T16:53:00Z"},"h":"59c25599468dae6c9597f666109518d79489e734113d51372637d4e210928b20"}
+{"task":"root","seq":1,"kind":"host:k8s_plan","req":["staging","web.yaml@v2"],"res":"web.yaml@v1 -> web.yaml@v2","h":"ac00227e965e4c19ca05acf0b7e7c4a4158a5d3e788fb9b90f9ee2fb0916f33c"}
+{"task":"root","seq":2,"kind":"puts","req":["plan staging: web.yaml@v1 -> web.yaml@v2"],"out":[0],"h":"4b9ab80b1beb618316f33c556c5c6a8cda8434ab3d925000588ebb5139fec9ff"}
+{"task":"root","seq":3,"kind":"host:approve","req":["ops","apply web.yaml@v2 to staging (web.yaml@v1 -> web.yaml@v2)"],"res":true,"h":"0267bb989a75fe37e368d40a097b61b1487b5d3e7e90bb51ca035acc64fcf9f6"}
+{"task":"root","seq":4,"kind":"host:k8s_apply","req":["staging","web.yaml@v2"],"res":{"hash":[["applied","web.yaml@v2"],["namespace","staging"]]},"h":"8b9d1416b438acef00c21dc11c14df094389f1641766f349649102e79c4fadbe"}
+{"task":"root","seq":5,"kind":"puts","req":["applied staging: web.yaml@v2"],"out":[1],"h":"277313dab7b504a8ed8d592efa8365e2e2576a085d92363c8befac930244d7cb"}
+{"task":"root","seq":6,"kind":"host:k8s_plan","req":["prod","web.yaml@v2"],"res":"web.yaml@v1 -> web.yaml@v2","h":"335561110f177658b219d8a4aaf4b41a11daf5dfdc350603853e4c67b039e80f"}
+{"task":"root","seq":7,"kind":"puts","req":["plan prod: web.yaml@v1 -> web.yaml@v2"],"out":[2],"h":"327cd419a1523b425a1763d022e5e3f3714ddfa846090aa7d99438479f8f7c0f"}
+{"task":"root","seq":8,"kind":"host:approve","req":["ops","apply web.yaml@v2 to prod (web.yaml@v1 -> web.yaml@v2)"],"res":false,"h":"82b8dc0a6e0135d71ccd0f592c59ce08ee7ebf34d93ae0300c0c79248f614c21"}
+{"task":"root","seq":9,"kind":"puts","req":["stopped: ops said no to prod, so nothing was applied there"],"out":[3],"h":"8aeae3b2dbe465b1e4d08b7dec89baab04095636abf107c014602d782a32ebfc"}
+{"end":{"result":[false]},"h":"f033725d9b627ca9b00ab282822d2e1d6da47d8a620ea7a65acd33f4abdbb35c"}

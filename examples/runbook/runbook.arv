@@ -1,0 +1,16 @@
+// Roll web.yaml@v2 out to staging, then to prod, with an ops approval
+// before each apply. A "no" stops the rollout where it is.
+let manifest = "web.yaml@v2";
+let step = fn(ns) {
+  let plan = k8s_plan(ns, manifest);
+  puts("plan " + ns + ": " + plan);
+  if (approve("ops", "apply " + manifest + " to " + ns + " (" + plan + ")")) {
+    k8s_apply(ns, manifest);
+    puts("applied " + ns + ": " + manifest);
+    true
+  } else {
+    puts("stopped: ops said no to " + ns + ", so nothing was applied there");
+    false
+  }
+};
+if (step("staging")) { step("prod") } else { false };
