@@ -1,5 +1,7 @@
 # Arv
 
+![Arv: many jobs at once, each one gets only what you allow](brand/banner.png)
+
 Arv is a small language for concurrent operational work: fan-out checks, data pulls, deploy steps, agent loops. The runtime, not convention, decides what the code can touch.
 
 - **Capabilities, not ambient access.** A program can only use the network, files or environment variables the host grants with `--allow`. A spawned task holds nothing unless its parent hands it a subset.

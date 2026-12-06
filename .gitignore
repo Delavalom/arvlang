@@ -65,3 +65,6 @@ bench/out/
 
 # goreleaser output (.goreleaser.yaml)
 dist/
+
+# Brand card renders (brand/render.sh); only brand/banner.png is committed
+brand/out/

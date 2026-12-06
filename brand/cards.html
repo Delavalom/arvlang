@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arv cards</title>
+<!-- Arv brand cards in the Labs style. Every number is listed with its source in NUMBERS.md.
+     Open this file to see all cards; render.sh renders each one with ?card=<id>. -->
+<link rel="stylesheet" href="labs.css">
+<style>
+  body { background: #0e0d0e; padding: 40px; display: flex; flex-direction: column; gap: 32px; align-items: flex-start; }
+  body.solo { background: transparent; padding: 0; gap: 0; }
+  body.solo .card:not(.on) { display: none; }
+  .card { flex: none; }
+  .round-corners { border-radius: 18px; }
+  em { font-style: normal; color: var(--paper); }
+
+  /* ---- banner: 1280x640, README and social preview ---- */
+  #banner { width: 1280px; height: 640px; }
+  #banner .in { position: absolute; left: 80px; top: 70px; }
+  #banner .over { font-size: 15px; }
+  #banner h1 { font-size: 120px; margin-top: 14px; color: var(--paper); }
+  #banner h2 { font-size: 44px; margin-top: 20px; }
+  #banner .lead { font-size: 21px; margin-top: 18px; max-width: 900px; }
+  #banner .stats { position: absolute; left: 80px; right: 360px; bottom: 60px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
+  #banner .stat .rule { margin-bottom: 14px; }
+  #banner .stat .t-tall { font-size: 72px; }
+  #banner .stat .sub { font-size: 15px; margin-top: 6px; }
+  #banner .act { position: absolute; right: 80px; bottom: 70px; }
+  #banner .pill { height: 48px; padding: 0 26px; font-size: 18px; }
+
+  /* ---- stat cards: 900x260 ---- */
+  .stat-card { width: 900px; height: 260px; }
+  .stat-card { display: flex; align-items: center; gap: 48px; padding: 0 64px 0 56px; }
+  .stat-card .num { flex: none; font-size: 190px; }
+  .stat-card .txt { flex: 1; }
+  .stat-card .over { font-size: 12px; }
+  .stat-card h2 { font-size: 34px; margin-top: 14px; }
+  .stat-card p { font-size: 18px; margin-top: 14px; max-width: 470px; }
+
+  /* ---- portrait: 1080x1350 ---- */
+  #portrait { width: 1080px; height: 1350px; }
+  #portrait .in { position: absolute; left: 88px; top: 96px; right: 88px; }
+  #portrait .over { font-size: 18px; }
+  #portrait h1 { font-size: 96px; margin-top: 30px; }
+  #portrait .tcard { position: absolute; right: 110px; top: 700px; width: 360px; height: 360px; }
+  #portrait .tcard .big { position: absolute; left: 28px; top: 30px; font-size: 196px; }
+  #portrait .tcard .rule { position: absolute; left: 28px; right: 70px; bottom: 74px; }
+  #portrait .tcard .lbl { position: absolute; left: 28px; bottom: 34px; font-size: 15px; color: rgba(250,253,253,.75); }
+  #portrait .spine { right: 0; width: 40px; font-size: 14px; padding: 18px 0; letter-spacing: .06em; }
+  #portrait .rank { position: absolute; left: 88px; top: 690px; width: 440px; row-gap: 8px; }
+  #portrait .rank .n { font-size: 22px; }
+  #portrait .rank .ti { font-size: 40px; color: var(--paper); }
+  #portrait .rank .su { font-size: 21px; margin-bottom: 34px; }
+  #portrait .foot { position: absolute; left: 88px; right: 88px; bottom: 96px; display: flex; align-items: center; gap: 12px; }
+  #portrait .pill { height: 52px; padding: 0 28px; font-size: 20px; }
+  #portrait .foot .note { margin-left: auto; font-size: 18px; }
+</style>
+</head>
+<body>
+
+<!-- BANNER: what Arv is for, three proof numbers. Lava: ribbon. -->
+<section class="card stage tint-lav round-corners" id="banner">
+  <div class="in">
+    <div class="over t-over sub">A small language, written in Go</div>
+    <h1 class="t-display">Arv</h1>
+    <h2 class="t-head">Many jobs at once.<br>Each one gets only <em>what you allow.</em></h2>
+    <p class="lead t-body sub">Check sites, pull data, run AI helpers. The language blocks what you did not hand over.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="rule"></div><div class="t-tall">28</div><div class="sub t-body">lines to check <b>200</b> test sites (Go: <b>115</b>)</div></div>
+    <div class="stat"><div class="rule"></div><div class="t-tall">0</div><div class="sub t-body">bytes of a secret key got out in a <span style="white-space:nowrap">break-in</span> test</div></div>
+    <div class="stat"><div class="rule"></div><div class="t-tall">521</div><div class="sub t-body">changes to the code in <b>2026</b></div></div>
+  </div>
+  <div class="act"><span class="pill pill--primary">Free and open source</span></div>
+</section>
+
+<!-- STAT 1: shorter code. Lava: peek. -->
+<section class="card stage tint-lav stat-card" id="lines">
+  <div class="num t-tall">28</div>
+  <div class="txt">
+    <div class="over t-over sub">The same job, written twice</div>
+    <h2 class="t-head">lines to check<br>200 test sites</h2>
+    <p class="t-body sub">The same check in Go took <b>115</b> lines. Both finished in about <b>3.6</b> seconds.</p>
+  </div>
+</section>
+
+<!-- STAT 2: the break-in test. Lava: glow. -->
+<section class="card stage tint-salmon stat-card" id="leak">
+  <div class="num t-tall">0</div>
+  <div class="txt">
+    <div class="over t-over sub">A break-in test with a fake key</div>
+    <h2 class="t-head">bytes of the key got out</h2>
+    <p class="t-body sub">We added one line that tries to send the key away. Arv stopped it. The Go version sent all <b>29</b>.</p>
+  </div>
+</section>
+
+<!-- STAT 3: testing the tests. Lava: drops (warm). -->
+<section class="card stage tint-lime stat-card" id="bugs">
+  <div class="num t-tall">431</div>
+  <div class="txt">
+    <div class="over t-over sub">Testing the tests</div>
+    <h2 class="t-head">bugs planted<br>on purpose</h2>
+    <p class="t-body sub">Each one broke the code a little. The tests now catch every one that changes what the code does.</p>
+  </div>
+</section>
+
+<!-- PORTRAIT: the year in numbers, one hero card. Lava: marble pooled behind the card. -->
+<section class="card stage tint-lav" id="portrait">
+  <div class="in">
+    <div class="over t-over sub">Arv · 2026</div>
+    <h1 class="t-display">Your code<br>only touches<br><em>what you allow.</em></h1>
+  </div>
+  <div class="rank">
+    <span class="n">1</span><span class="ti">8 rules</span><span class="su sub">the language enforces on every run</span>
+    <span class="n">2</span><span class="ti">1,168 tests</span><span class="su sub">plus <b>43</b> that feed it random input</span>
+    <span class="n">3</span><span class="ti">0 bytes</span><span class="su sub">of a secret key got out in a break-in test</span>
+    <span class="n">4</span><span class="ti">28 lines</span><span class="su sub">to check <b>200</b> test sites. Go took <b>115</b>.</span>
+  </div>
+  <div class="tcard">
+    <div class="big t-tall">521</div>
+    <div class="rule"></div>
+    <div class="lbl t-over">Changes in 2026</div>
+    <div class="spine"><span>ARV</span><span>2026</span></div>
+  </div>
+  <div class="foot">
+    <span class="pill pill--primary">Free and open source</span>
+    <span class="note t-body sub">Made in <b>Go</b></span>
+  </div>
+</section>
+
+<script src="lava.js"></script>
+<script>
+  const q = new URLSearchParams(location.search).get("card");
+  if (q) { document.body.classList.add("solo"); document.getElementById(q).classList.add("on"); }
+  const $ = id => document.getElementById(id);
+  // One lava pattern per card, never behind text (`avoid`).
+  document.fonts.ready.then(() => {
+    LAVA.mount($("banner"), "ribbon", { seed: 7, avoid: [".in .over", "h1", "h2", ".lead", ".stats .t-tall", ".stats .sub", ".act .pill"] });
+    LAVA.mount($("lines"), "peek", { seed: 7, avoid: [".num", ".txt .over", "h2", "p"] });
+    LAVA.mount($("leak"), "glow", { seed: 7 });
+    LAVA.mount($("bugs"), "drops", { seed: 5, tone: "warm", avoid: [".num", ".txt .over", "h2", "p"] });
+    LAVA.mount($("portrait"), "marble", { seed: 3, focus: { x: 0.74, y: 0.62, r: 0.36 }, avoid: [".in .over", "h1", ".rank .n", ".rank .ti", ".rank .su", ".foot .pill", ".foot .note"] });
+    document.body.dataset.ready = "1";
+  });
+</script>
+</body>
+</html>
