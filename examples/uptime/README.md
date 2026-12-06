@@ -70,13 +70,13 @@ log:      …/examples/uptime/run.jsonl (29605 bytes, 155 lines)
 
 **Why 20 targets and not 200.** The log grows with the targets: each one adds its `spawn`, `http_get` and `clock_ms` records. Recorded the same way, 200 targets gave a log of 292090 bytes (1505 lines), ten times this one. Twenty targets keep the same shape (down targets, a flaky one, restarts, 20 checks at once) at a size worth keeping in the repo. `N=200 examples/uptime/record.sh` records the gate's farm.
 
-A log stores its working directory and its grants as absolute paths today, so it replays only from the directory it was recorded in. `record.sh` records in `/tmp/arv-record/uptime` (set `STAGE` to change it), so the log holds no path from a checkout:
+The log is portable: it holds paths relative to the directory it was recorded in, and a hash of that directory instead of the directory. `record.sh` records in `/tmp/arv-record/uptime` (set `STAGE` to change it). Replay it from the repository root, with no farm running:
 
 ```sh
-cd /tmp/arv-record/uptime && <repo>/bin/arv run --replay <repo>/examples/uptime/run.jsonl <repo>/examples/uptime/uptime.arv
+bin/arv run --replay examples/uptime/run.jsonl examples/uptime/uptime.arv
 ```
 
 ## Tests
 
-- `e2e/examples_uptime_test.go`: both scripts recorded against a 20-target farm and replayed with the farm closed (`TestExamplesUptimeRecordReplay`); the two escape probes on a small farm (`TestExamplesUptimeEscapeDenied`); the 28 and 115 line counts (`TestExamplesUptimeCodeLines`); and the shipped log (`TestExamplesUptimeShippedLog`, which skips while a log's cwd is absolute).
+- `e2e/examples_uptime_test.go`: both scripts recorded against a 20-target farm and replayed with the farm closed (`TestExamplesUptimeRecordReplay`); the two escape probes on a small farm (`TestExamplesUptimeEscapeDenied`); the 28 and 115 line counts (`TestExamplesUptimeCodeLines`); and the shipped log (`TestExamplesUptimeShippedLog`).
 - `cmd/arv/uptime_example_test.go` and `uptime_ergonomic_test.go` run both scripts in process against the farm; `bench/escape` and `bench/uptime-go` test the probe and the Go baseline.

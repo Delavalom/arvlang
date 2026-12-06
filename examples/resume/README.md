@@ -77,11 +77,10 @@ The e2e test `TestExamplesResumeKillNine` (`e2e/examples_resume_test.go`) checks
 examples/resume/record.sh
 ```
 
-A log stores its working directory and its grants as absolute paths today, so it replays only from the directory it was recorded in. `record.sh` records in `/tmp/arv-record` (set `STAGE` to change it), so the log holds no path from a checkout. To replay it:
+The log is portable: it holds paths relative to the directory it was recorded in, and a hash of that directory instead of the directory. `record.sh` records in `/tmp/arv-record` (set `STAGE` to change it), so the error messages the run saw name no path from a checkout either. Replay it from the repository root:
 
 ```sh
-examples/resume/record.sh   # or copy research.arv and sources/ to /tmp/arv-record/examples/resume
-cd /tmp/arv-record && arv run --replay <repo>/examples/resume/run.jsonl examples/resume/research.arv
+bin/arv run --replay examples/resume/run.jsonl examples/resume/research.arv
 ```
 
 ## What it builds on

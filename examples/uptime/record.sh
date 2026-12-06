@@ -8,10 +8,10 @@
 #   examples/uptime/record.sh            # N=200 records the gate's farm
 #
 # arv runs in STAGE (default /tmp/arv-record/uptime), which holds
-# targets.txt and out/, so the log holds no path from your checkout. A log
-# stores its cwd and absolute grants today, so it replays only from there:
+# targets.txt and out/, so the log holds no path from your checkout. The
+# log is portable; replay it from the repository root:
 #
-#   cd /tmp/arv-record/uptime && arv run --replay <repo>/examples/uptime/run.jsonl <repo>/examples/uptime/uptime.arv
+#   bin/arv run --replay examples/uptime/run.jsonl examples/uptime/uptime.arv
 #
 # Environment: N, STAGE, WORK (binaries and outputs; default a temp dir),
 # KEEP (where the log goes; default examples/uptime/run.jsonl).

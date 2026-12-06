@@ -10,10 +10,9 @@
 # its log is written to examples/attacks/<name>.jsonl. A demo that is
 # refused exits with status 1 while recording; that is the point.
 #
-# A log stores the directory it was recorded in, as an absolute path. So
-# that a shipped log names no one's home directory, the run happens in a
-# copy under /tmp. The demos touch no files, so they replay from anywhere
-# (arv prints a warning that the directory differs).
+# The run happens in a copy under /tmp, so the error messages it logs name
+# no one's home directory. The log itself is portable: it replays from the
+# repository root (arv warns that the directory differs).
 set -eu
 
 root=$(cd "$(dirname "$0")/../.." && pwd)

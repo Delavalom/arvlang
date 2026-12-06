@@ -1,8 +1,8 @@
 #!/bin/sh
 # Regenerates examples/runbook/audit.jsonl: ops approves staging and
 # refuses prod (answers-no-prod.txt). Run it from the repository root.
-# It records in /tmp/arv-runbook, so the log's header holds that
-# directory and no path of yours.
+# It records in /tmp/arv-runbook; the log is portable and holds a hash of
+# that directory, not the path.
 set -eu
 work=/tmp/arv-runbook
 rm -rf "$work"

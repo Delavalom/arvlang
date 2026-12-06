@@ -2,11 +2,9 @@
 # Regenerates examples/resume/run.jsonl: the log of run.sh's killed and
 # resumed run. arv runs in a staging directory (STAGE, default
 # /tmp/arv-record) laid out like the repo, so the log holds no path from
-# your checkout. A log stores its cwd and absolute grants today, so it
-# replays only from that directory:
+# your checkout. The log is portable; replay it from the repository root:
 #
-#   examples/resume/record.sh
-#   cd /tmp/arv-record && arv run --replay <repo>/examples/resume/run.jsonl examples/resume/research.arv
+#   bin/arv run --replay examples/resume/run.jsonl examples/resume/research.arv
 set -euo pipefail
 
 REPO=$(cd "$(dirname "$0")/../.." && pwd)

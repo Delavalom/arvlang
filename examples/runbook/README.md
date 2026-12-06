@@ -116,7 +116,7 @@ go run ./examples/runbook -cluster cluster.json -resume run.jsonl -fsync
 ```
 
 `sh examples/runbook/record.sh` records `audit.jsonl` again, from
-`/tmp/arv-runbook`, so the log holds that path and none of yours.
+`/tmp/arv-runbook`. The log is portable: it holds a hash of that directory, not the path.
 
 ## Tests
 
