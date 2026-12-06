@@ -94,6 +94,10 @@ func (g *valGen) value(depth int) Object {
 		return g.keep(h)
 	case 7:
 		return g.keep(&Error{Message: g.str(), Kind: g.str(), Pos: g.str(), Task: g.str()})
+	case 8:
+		if g.byte()%2 == 0 {
+			return NewSecret(g.str()) // the codec keeps its hash, not its text
+		}
 	}
 	if len(g.built) == 0 {
 		return &Nil{}

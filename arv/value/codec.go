@@ -27,6 +27,7 @@ const RefMinLen = 16
 //	boolean  true / false      string   "text" if valid UTF-8, else {"bytes":"<base64>"}
 //	array    [e1, e2]          hash     {"hash":[[k1, v1], [k2, v2]]} in key order
 //	error    {"error":[message, kind, pos, task]}, each a string as above
+//	secret   {"secret":"sha256:<64 hex digits>"} (Secret.DigestText), never its text
 //	shared   {"ref":n}
 //
 // A value can share parts: an array holding the same array twice, n
@@ -37,6 +38,11 @@ const RefMinLen = 16
 // and their elements, which the program was charged for, not with its
 // paths. Decode shares them again, so a value's shape survives the log:
 // what is shared in a recording is shared in its replay.
+//
+// A secret decodes as a secret whose text is unknown (SecretOfSum): only
+// secret_env returns one, and the log keeps its hash, not its text. Only a
+// secret that is one atom is encoded: one that + built is never an
+// effect's result, and its digest is not the hash of one text.
 //
 // Functions, builtins, tasks, capabilities and return values are never
 // effect results; encoding one is a bug, and an error.
@@ -51,7 +57,9 @@ func Encode(o Object) ([]byte, error) {
 // EncodeRequest is an effect's arguments as a JSON array, for the log to
 // compare a replayed request with the recorded one. Arguments need only
 // compare, never decode: a value Encode refuses, or one nested past
-// MaxCodecDepth, is written as {"type":"<TYPE>"}.
+// MaxCodecDepth, is written as {"type":"<TYPE>"}. A secret is written as
+// its digest, whatever + made it from, so a request that sends one compares
+// by hash, and a replay, which does not know the text, writes the same.
 func EncodeRequest(args []Object) []byte {
 	e := encoder{loose: true}
 	e.b.WriteByte('[')
@@ -139,6 +147,13 @@ func (e *encoder) value(o Object, depth int) error {
 			e.b.WriteByte(']')
 		}
 		e.b.WriteString(`]}`)
+	case *Secret:
+		if !o.Atom() && !e.loose {
+			return e.refuse(o, "cannot encode a SECRET joined by +")
+		}
+		e.b.WriteString(`{"secret":`)
+		e.str(o.DigestText())
+		e.b.WriteByte('}')
 	case *Error:
 		e.b.WriteString(`{"error":[`)
 		for i, s := range []string{o.Message, o.Kind, o.Pos, o.Task} {
@@ -279,7 +294,7 @@ func (d *decoder) value(v any) (Object, error) {
 		return a, nil
 	case map[string]any:
 		if len(v) != 1 {
-			return nil, fmt.Errorf("value: an object must have exactly one of bytes, hash, error, ref; got %d keys", len(v))
+			return nil, fmt.Errorf("value: an object must have exactly one of bytes, hash, error, secret, ref; got %d keys", len(v))
 		}
 		if raw, ok := v["bytes"]; ok {
 			s, err := bytesString(raw)
@@ -308,6 +323,14 @@ func (d *decoder) value(v any) (Object, error) {
 		}
 		if raw, ok := v["ref"]; ok {
 			return d.ref(raw)
+		}
+		if raw, ok := v["secret"]; ok {
+			text, _ := raw.(string)
+			sum, ok := ParseDigest(text)
+			if !ok {
+				return nil, errors.New(`value: "secret" must be "sha256:" and 64 lowercase hex digits`)
+			}
+			return SecretOfSum(sum), nil
 		}
 	}
 	return nil, fmt.Errorf("value: cannot decode %T", v)
