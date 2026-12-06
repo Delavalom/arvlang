@@ -14,7 +14,7 @@ Each demo is a directory in `examples/` with a README, a recorded log that repla
 |---|---|---|---|
 | D1 | **Uptime fan-out**: 200 URLs, 20 at a time, restarts, a report | 28 lines against Go's 115, the same wall time, and the escape probe denied (`gate-report.md`) | Exists: `examples/uptime/` |
 | D2 | **Code mode**: a model writes Arv to answer a data question. The host runs it under a read-only grant, a $0.25 budget and recording | A model's code can't exceed the host's grant or budget, and every step can be replayed | Phase 14 |
-| D3 | **Kill -9 agent**: a research agent killed mid-run, then resumed | No tool call or model charge is repeated (only the call in flight), and the replay is byte-identical | Exists in tests (Phase 6x7 e2e, `16ze`); needs a demo |
+| D3 | **Kill -9 agent**: a research agent killed mid-run, then resumed | No tool call or model charge is repeated (only the call in flight), and the replay is byte-identical | Exists: `examples/resume/` (built on the Phase 6x7 e2e, `16ze`) |
 | D4 | **Runbook with approval**: Kubernetes host effects (`examples/host`) with `approve()` before `k8s_apply` | Host-defined capabilities, a human in the loop that survives a restart, and an audit log | `examples/host`, Phase 13d, Phase 14 |
 | D5 | **Triage bot**: read 50 GitHub issues, classify each with `ask`, write labels to a file | Per-tool grants, a token budget, and a replayable CI fixture (`arv test`) | Phases 10, 11 |
 | D6 | **Data pull with budgets**: fetch paginated JSON, transform it, write a CSV | `parse_json`, `http` with headers and a `secret` token, and `alloc_mb` | Phase 10 |
