@@ -19,8 +19,10 @@ var pureBuiltins = []string{"len", "last", "push", "error", "json", "parse_json"
 // gatedInside are the builtins that are no effect themselves but make
 // effects through the gate under other names: ask and agent ask the host
 // for the model (llm_model) and call it (llm), and an agent's tools are
-// Arv functions whose effects are logged as any others.
-var gatedInside = []string{"ask", "agent"}
+// Arv functions whose effects are logged as any others. map, filter and
+// reduce call the function they are given, whose effects are logged the
+// same way.
+var gatedInside = []string{"ask", "agent", "map", "filter", "reduce"}
 
 // I7: every builtin is either pure or an effect that goes through the
 // gate under its own name. A new builtin must be put in one class or the

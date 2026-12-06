@@ -369,6 +369,12 @@ func (in *Interpreter) applyFunction(fn value.Object, args []value.Object) value
 			return in.ask(args)
 		case agentBuiltin:
 			return in.agent(args)
+		case mapBuiltin:
+			return in.mapArray(args)
+		case filterBuiltin:
+			return in.filterArray(args)
+		case reduceBuiltin:
+			return in.reduceArray(args)
 		}
 		if fn.Effect != "" {
 			return in.callEffect(fn, args)
